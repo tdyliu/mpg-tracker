@@ -1,118 +1,45 @@
-# MPG Tracker — Build Instructions
+# MPG Tracker
 
-This is a complete Capacitor project that wraps a small web app into a real installable
-Android APK. All the app code is already written (`www/index.html`) — you just need to
-run a few commands to turn it into an .apk.
+Offline phone app for real-world MPG. Log odometer and gallons at each fill-up to get per-tank and lifetime MPG, tagged by how you drove (Eco / Normal / Sport). Includes trend and by-mode charts, Material You themes, and a Car Scanner fuel-correction calculator.
 
-Everything is local — your data (odometer/gallons entries) is stored on your phone via
-localStorage, no server or internet connection is required to use the app.
+The whole app is `www/index.html`: plain HTML/CSS/JS with no build step. Data stays on the phone in `localStorage`.
 
-## Option A (fastest, no build tools): Install as a PWA — no APK needed
+## Install
 
-If you just want it on your phone with zero setup:
-1. Upload the `www` folder contents to any static host (GitHub Pages, Netlify, Vercel — all free), or
-   run `npx serve www` on your computer and open that address on your phone (same WiFi network).
-2. Open the page in Chrome on your Android phone.
-3. Tap the ⋮ menu → "Add to Home screen" / "Install app".
-4. It installs like a real app, works offline, has its own icon — no APK compiling required.
+### iPhone (Safari)
+1. Push to GitHub. The included workflow publishes `www/` to GitHub Pages
+   (one time: repo **Settings → Pages → Source: GitHub Actions**).
+2. In Safari, open `https://tdyliu.github.io/mpg-tracker/`, then tap **Share → Add to Home Screen**.
 
-This is the easiest path if you don't want to touch Android Studio at all.
-
-## Option B: Build a real .apk with Capacitor (what this project is set up for)
-
-### Prerequisites
-1. **Node.js** (v18+) — https://nodejs.org
-2. **Android Studio** — https://developer.android.com/studio (installs the Android SDK + build tools + an emulator)
-3. **VS Code** (optional, for editing) — https://code.visualstudio.com
-
-### Steps
-
-Open a terminal in this project folder (`mpgtracker/`) and run:
+### Android (APK)
+Prerequisites: Node 18+ and Android Studio (provides the SDK and JDK).
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Add the Android platform (creates an "android/" folder — a full Android Studio project)
-npx cap add android
-
-# 3. Copy the web app into the Android project
+npx cap add android      # first time only
 npx cap sync android
-
-# 4. Open it in Android Studio
-npx cap open android
+cd android && ./gradlew assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Android Studio will open the generated `android/` project. From there:
+Or run `npx cap open android` and use **Build → Build APK(s)**.
 
-1. Wait for Gradle to finish syncing (bottom status bar).
-2. Plug your phone in via USB with **USB debugging** enabled (Settings → About phone →
-   tap "Build number" 7 times → Developer options → enable USB debugging), OR use an emulator.
-3. Click the green ▶ **Run** button, select your device, and it installs + launches directly.
+## Updating without losing data
 
-### To get a standalone .apk file (to share/sideload without Android Studio running)
+- **APK:** keep `appId` (`com.toby.mpgtracker`) unchanged and build on the **same computer** as last time, because the debug signing key lives in `~/.android/debug.keystore`. Then install over the top. **Do not uninstall first**: uninstalling wipes the app's storage.
+  If Android says the app "conflicts with an existing package", the signing key is different. In the old app, export the CSV first, then uninstall, install the new app, and use **Settings → Import** with that CSV.
+- **PWA / Safari:** data belongs to the website address. Opening the app from the same URL keeps it. A new URL starts empty, so back up on the old one and import on the new one.
+- v2 reads the same storage key as v1 (`mpg_tracker_entries_v1`) and never rewrites old entries. On first launch it also saves an untouched copy to `mpg_tracker_entries_v1_backup_pre_v2`.
+- **Settings → Back up data** saves a `.json` file. **Import** accepts that file or v1/v2 CSV. Import only adds entries at new odometer readings and never overwrites existing ones.
 
-In Android Studio:
-- Menu: **Build → Build Bundle(s) / APK(s) → Build APK(s)**
-- When it finishes, click the notification "locate" link, or find it at:
-  `android/app/build/outputs/apk/debug/app-debug.apk`
-- Copy that file to your phone (email, USB, Drive) and open it to install
-  (you'll need to allow "install unknown apps" for whichever app you use to open it).
+## How the numbers work
+- **Tank MPG** = miles since the previous entry ÷ gallons at this fill. The drive-mode tag describes the tank that this fill ends.
+- **Average** = total miles ÷ total gallons, which weights each tank by its fuel. The by-mode bars use the same method per mode.
+- **Car Scanner correction:** Car Scanner's correction multiplies the fuel it *estimates*. For each tank where you logged its trip MPG:
+  `raw fuel = miles ÷ (scanner MPG × correction in use)`, and the recommended correction is `pump gallons ÷ raw fuel`, pooled over all tanks.
+  Each entry stores the correction that was set when it was logged, so earlier samples stay valid after you change the setting.
 
-### Command-line only (no Android Studio UI, if you prefer VS Code + terminal)
-
-After `npx cap add android`, you can build directly:
-
+## Develop
 ```bash
-cd android
-./gradlew assembleDebug
+npx serve www      # or: python -m http.server -d www
 ```
-
-The APK will appear at:
-```
-android/app/build/outputs/apk/debug/app-debug.apk
-```
-
-Transfer that file to your phone and install it (enable "install from unknown sources" if prompted).
-This method still requires the Android SDK to be installed (Android Studio installs it even if
-you never open the IDE itself — or install "Command line tools only" from
-https://developer.android.com/studio#command-tools and set `ANDROID_HOME`).
-
-## Project structure
-
-```
-mpgtracker/
-├── www/
-│   ├── index.html      # the entire app (UI + logic), single file
-│   ├── manifest.json    # PWA manifest
-│   ├── sw.js             # offline service worker
-│   ├── icon-192.png
-│   └── icon-512.png
-├── package.json
-├── capacitor.config.json
-└── README.md   (this file)
-```
-
-## Editing the app
-
-Everything — layout, styling, and logic — lives in `www/index.html`. It's plain
-HTML/CSS/JS, no framework, no build step, so you can open it in VS Code, edit, save,
-then re-run `npx cap sync android` and hit Run again in Android Studio to see changes.
-
-## How the MPG math works
-
-- **Last Fill MPG** = (miles since previous fill-up) ÷ (gallons at this fill-up)
-- **Average MPG** = (total miles across all entries) ÷ (total gallons, excluding the
-  very first entry's gallons, since there's no prior odometer reading to attribute
-  those gallons' miles to)
-- The first entry you ever add just establishes your starting odometer baseline —
-  MPG appears starting from your second entry onward.
-
-## Features included
-- Add fill-ups (odometer + gallons + date + optional notes)
-- Auto-calculated MPG per fill and running average
-- Full history table, sorted newest-first, swipe-to-delete style ✕ button
-- CSV export of your whole history
-- Input validation (rejects duplicate/lower odometer readings)
-- Works fully offline, data persists locally on-device
-- Installable icon + splash via Capacitor, dark-mode styled UI
