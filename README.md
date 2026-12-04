@@ -12,11 +12,13 @@ The whole app is `www/index.html`: plain HTML/CSS/JS with no build step. Data st
 ## Install
 
 ### iPhone (Safari)
-1. Push to GitHub. The included workflow publishes `www/` to GitHub Pages
-   (one time: repo **Settings → Pages → Source: GitHub Actions**).
-2. In Safari, open `https://tdyliu.github.io/mpg-tracker/`, then tap **Share → Add to Home Screen**.
+Open **[tdyliu.github.io/mpg-tracker](https://tdyliu.github.io/mpg-tracker/)** in Safari, then tap **Share → Add to Home Screen**.
+Every push to `main` redeploys the site.
 
-### Android (APK)
+### Android
+**[Download the APK](https://github.com/tdyliu/mpg-tracker/releases/latest/download/mpg-tracker.apk)** from the [latest release](https://github.com/tdyliu/mpg-tracker/releases/latest). Open it on your phone and allow "install unknown apps" if Android asks. To update, install the new APK over the old one. **Don't uninstall first**: uninstalling deletes your entries.
+
+### Building the APK yourself
 Prerequisites: Node 18+, the Android SDK (installed by Android Studio), and **JDK 17 or 21**. Android Studio's bundled JDK 25 is too new for Capacitor 6's Gradle, so set `JAVA_HOME` to a 17 or 21 JDK before building.
 
 ```bash
