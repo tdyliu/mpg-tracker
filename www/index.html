@@ -67,6 +67,24 @@
   .field input.big{font-size:28px;font-weight:600;padding:14px 16px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .opt{font-weight:400;opacity:.7;font-size:11.5px;}
+  .top-actions{display:flex;gap:8px;align-items:center;}
+  .car-chip{display:flex;align-items:center;gap:6px;height:40px;max-width:150px;padding:0 14px 0 10px;border-radius:999px;border:none;
+    background:var(--pc);color:var(--on-pc);font-weight:600;font-size:14px;cursor:pointer;}
+  .car-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .car-chip svg{width:20px;height:20px;fill:currentColor;flex-shrink:0;}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;border-top:1px solid var(--outline);}
+  .kv:first-of-type{border-top:none;}
+  .kv .k{color:var(--muted);font-size:14px;}
+  .kv .v{text-align:right;font-weight:600;font-size:15px;}
+  .kv .v small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px;}
+  .kv-group{margin-top:14px;}
+  .car-row{display:flex;align-items:center;gap:10px;padding:6px 0;}
+  .car-row .pick{flex:1;display:flex;align-items:center;gap:12px;border:none;background:var(--surface2);border-radius:var(--r-md);padding:14px;text-align:left;cursor:pointer;min-width:0;}
+  .car-row .pick.on{background:var(--pc);color:var(--on-pc);}
+  .car-row .pick svg{width:22px;height:22px;fill:currentColor;flex-shrink:0;}
+  .car-row .pick .lt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .car-row .pick .ld{font-size:12.5px;opacity:.75;margin-top:2px;}
+  .car-row .icon-btn{flex-shrink:0;}
   .toggle{width:100%;min-height:54px;border-radius:var(--r-sm);border:2px solid transparent;background:var(--surface2);color:var(--text);
     font-size:16px;font-weight:600;cursor:pointer;transition:background .2s,color .2s;}
   .toggle[aria-pressed="true"]{background:var(--pc);color:var(--on-pc);}
@@ -220,6 +238,9 @@
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></symbol>
   <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
 </svg>
 
 <div id="app">
@@ -228,12 +249,16 @@
       <h1 id="pageTitle">New fill-up</h1>
       <div class="sub" id="pageSub">Track real-world fuel economy</div>
     </div>
-    <button class="icon-btn" id="settingsBtn" aria-label="Themes and settings"><svg><use href="#i-palette"/></svg></button>
+    <div class="top-actions">
+      <button class="car-chip" id="carChip" style="display:none" aria-label="Switch car"><svg><use href="#i-car"/></svg><span id="carName"></span></button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Themes and settings"><svg><use href="#i-palette"/></svg></button>
+    </div>
   </div>
 
   <!-- First run: starting odometer -->
   <div class="onboard" id="onboard" style="display:none">
     <div class="art"><svg><use href="#i-flag"/></svg></div>
+    <div class="overline" id="onboardCar" style="margin-bottom:6px"></div>
     <h2>Set your starting point</h2>
     <p>Log your odometer as it reads right now. No gallons needed &mdash; MPG starts from your next fill-up.</p>
     <div class="field"><label for="baselineOdo">Current odometer (mi)</label>
@@ -284,6 +309,10 @@
       </div>
       <div id="chartArea"></div>
     </div>
+    <div class="card" id="detailsCard" style="display:none">
+      <div class="card-title"><h2>Details</h2></div>
+      <div id="details"></div>
+    </div>
   </section>
 
   <!-- History -->
@@ -308,12 +337,14 @@
     <div class="seeds" id="seeds"></div>
     <p class="lead" id="seedNote" style="margin:10px 0 0;font-size:12.5px"></p>
   </div>
+  <div class="section overline">Cars</div>
+  <button class="list-btn" id="openCars"><svg><use href="#i-car"/></svg><div><div class="lt">Manage cars</div><div class="ld" id="carsLd"></div></div></button>
   <div class="section overline">Tools</div>
   <button class="list-btn" id="openCalib"><svg><use href="#i-tune"/></svg><div><div class="lt">Car Scanner calibration</div><div class="ld">Get a fuel correction factor from your real fill-ups</div></div></button>
-  <button class="list-btn" data-action="backup"><svg><use href="#i-down"/></svg><div><div class="lt">Back up data</div><div class="ld">Save every entry to a .json file</div></div></button>
+  <button class="list-btn" data-action="backup"><svg><use href="#i-down"/></svg><div><div class="lt">Back up data</div><div class="ld">Every car and entry in one .json file</div></div></button>
   <button class="list-btn" data-action="import"><svg><use href="#i-up"/></svg><div><div class="lt">Import</div><div class="ld">From a backup .json or the old app's CSV &mdash; merges, never overwrites</div></div></button>
-  <button class="list-btn" id="exportBtn"><svg><use href="#i-table"/></svg><div><div class="lt">Export CSV</div><div class="ld">For spreadsheets</div></div></button>
-  <button class="list-btn danger" id="clearBtn"><svg><use href="#i-del"/></svg><div><div class="lt">Clear all data</div><div class="ld">Back up first &mdash; this can't be undone</div></div></button>
+  <button class="list-btn" id="exportBtn"><svg><use href="#i-table"/></svg><div><div class="lt">Export CSV</div><div class="ld">This car's history, for spreadsheets</div></div></button>
+  <button class="list-btn danger" id="clearBtn"><svg><use href="#i-del"/></svg><div><div class="lt">Clear this car's entries</div><div class="ld">Back up first &mdash; this can't be undone</div></div></button>
 </div></dialog>
 
 <!-- Edit entry sheet -->
@@ -334,6 +365,14 @@
   <div class="error" id="editError"></div>
   <button class="btn" id="editSave">Save</button>
   <button class="btn danger" id="editDelete" style="margin-top:6px">Delete entry</button>
+</div></dialog>
+
+<!-- Cars sheet -->
+<dialog class="sheet" id="carsSheet"><div class="sheet-handle"></div><div class="sheet-body">
+  <h2>Cars</h2>
+  <p class="lead">Each car keeps its own fill-ups, stats and Car Scanner correction.</p>
+  <div id="carList"></div>
+  <button class="btn tonal" id="addCar" style="margin-top:12px">+ Add a car</button>
 </div></dialog>
 
 <!-- Calibration sheet -->
@@ -371,8 +410,17 @@ try{
   if(raw && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw);
 }catch(e){}
 
-function loadEntries(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; } }
-function saveEntries(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+// Cars: the original car ('main') keeps using the v1 key, so its data never moves. Extra cars get their own keys.
+const CARS_KEY = 'mpg_tracker_cars', CAR_KEY = 'mpg_tracker_current_car';
+const entriesKey = id => id === 'main' ? STORAGE_KEY : 'mpg_tracker_entries_' + id;
+const csfKey = () => carId === 'main' ? CSF_KEY : CSF_KEY + '_' + carId;
+function loadCars(){ try{ const c = JSON.parse(localStorage.getItem(CARS_KEY)); if(Array.isArray(c) && c.length) return c; }catch(e){} return [{ id:'main', name:'My car' }]; }
+let cars = loadCars();
+let carId = cars.some(c => c.id === localStorage.getItem(CAR_KEY)) ? localStorage.getItem(CAR_KEY) : cars[0].id;
+const saveCars = () => localStorage.setItem(CARS_KEY, JSON.stringify(cars));
+const currentCar = () => cars.find(c => c.id === carId);
+function loadEntries(id = carId){ try{ return JSON.parse(localStorage.getItem(entriesKey(id))) || []; }catch(e){ return []; } }
+function saveEntries(){ localStorage.setItem(entriesKey(carId), JSON.stringify(entries)); }
 const newId = ()=> Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -564,6 +612,10 @@ function render(){
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', has && p.id === 'page-'+tab));
   $('pageTitle').textContent = has ? TITLES[tab][0] : 'MPG Tracker';
   $('pageSub').textContent = has ? (TITLES[tab][1] || subtitle()) : 'Real-world fuel economy, fill to fill';
+  const multi = cars.length > 1;
+  $('carChip').style.display = multi ? '' : 'none';
+  $('carName').textContent = currentCar().name;
+  $('onboardCar').textContent = multi ? currentCar().name : '';
   if(!has) return;
   renderGlance(); renderStats(); renderHistory(); updatePreview();
 }
@@ -598,7 +650,7 @@ let chartKind = 'trend', chartRange = 10;
 function renderStats(){
   const s = summary();
   if(!s){
-    $('tiles').innerHTML = '';
+    $('tiles').innerHTML = ''; $('detailsCard').style.display = 'none';
     $('chartArea').innerHTML = `<div class="empty">Add your next fill-up and your MPG shows up here.</div>`;
     return;
   }
@@ -616,6 +668,71 @@ function renderStats(){
   buildChartTabs();
   $('chartArea').innerHTML = chartKind === 'trend' ? trendChart(s) : modeChart(s);
   if(chartKind === 'trend') wireTrend(s);
+  renderDetails(s);
+}
+
+const daysBetween = (a, b) => (new Date(b+'T00:00') - new Date(a+'T00:00')) / 864e5;
+const pooled = ts => ts.reduce((x,t)=> x + t.miles, 0) / ts.reduce((x,t)=> x + t.gallons, 0);
+function renderDetails(s){
+  const kv = (k, v, sub='') => `<div class="kv"><div class="k">${k}</div><div class="v num">${v}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  const group = (title, rows) => rows.filter(Boolean).length ? `<div class="kv-group"><div class="overline" style="margin-bottom:4px">${title}</div>${rows.filter(Boolean).join('')}</div>` : '';
+  const T = s.tanks, mpgs = T.map(t => t.mpg).sort((a,b) => a - b);
+  const median = mpgs.length % 2 ? mpgs[mpgs.length >> 1] : (mpgs[mpgs.length/2 - 1] + mpgs[mpgs.length/2]) / 2;
+  const worst = T.reduce((a,b)=> b.mpg < a.mpg ? b : a);
+  const recent = T.slice(-5), recentAvg = pooled(recent), recentDiff = (recentAvg / s.avg - 1) * 100;
+  const tag = t => `${fmtDate(t.e.date,{month:'short',day:'numeric',year:'numeric'})}${t.mode !== 'none' ? ' · ' + MODES[t.mode].label : ''}`;
+
+  // By calendar month (fuel-weighted), using the date of the fill that closes each tank
+  const months = {};
+  for(const t of T){ if(!t.e.date) continue; const m = t.e.date.slice(0,7); (months[m] ||= []).push(t); }
+  const mo = Object.entries(months).map(([m, ts]) => ({ m, mpg: pooled(ts) }));
+  const moName = m => new Date(m + '-01T00:00').toLocaleDateString(undefined, { month:'long', year:'numeric' });
+  const bestMo = mo.length > 1 ? mo.reduce((a,b)=> b.mpg > a.mpg ? b : a) : null;
+  const worstMo = mo.length > 1 ? mo.reduce((a,b)=> b.mpg < a.mpg ? b : a) : null;
+
+  // Driving pace from dated entries
+  const dated = entries.filter(e => e.date);
+  const span = dated.length > 1 ? daysBetween(dated[0].date, dated.at(-1).date) : 0;
+  const fills = entries.filter(e => e.gallons > 0 && e.date);
+  const gap = fills.length > 1 ? daysBetween(fills[0].date, fills.at(-1).date) / (fills.length - 1) : null;
+  const perMonth = span >= 14 ? (dated.at(-1).odo - dated[0].odo) / span * 30.44 : null;
+  const sinceLast = entries.at(-1).date ? Math.round(daysBetween(entries.at(-1).date, today())) : null;
+
+  const full = entries.filter(e => e.gallons > 0 && !e.partial);
+  const bigFill = full.length ? Math.max(...full.map(e => e.gallons)) : 0;
+
+  // Money
+  const priced = entries.filter(e => e.price > 0);
+  const cheap = priced.length ? priced.reduce((a,b)=> b.price < a.price ? b : a) : null;
+  const dear = priced.length ? priced.reduce((a,b)=> b.price > a.price ? b : a) : null;
+  const last30 = priced.filter(e => e.date && daysBetween(e.date, today()) <= 30).reduce((x,e)=> x + e.gallons * e.price, 0);
+  const pricedSpan = priced.length > 1 && priced[0].date && priced.at(-1).date ? daysBetween(priced[0].date, priced.at(-1).date) : 0;
+
+  $('details').innerHTML =
+    group('Economy', [
+      kv('Best tank', `${s.best.mpg.toFixed(1)} mpg`, tag(s.best)),
+      T.length > 1 && kv('Worst tank', `${worst.mpg.toFixed(1)} mpg`, tag(worst)),
+      T.length > 2 && kv('Median tank', `${median.toFixed(1)} mpg`),
+      T.length > 5 && kv('Last 5 tanks', `${recentAvg.toFixed(1)} mpg`, `${recentDiff >= 0 ? '+' : ''}${recentDiff.toFixed(1)}% vs all-time`),
+      bestMo && kv('Best month', `${bestMo.mpg.toFixed(1)} mpg`, moName(bestMo.m)),
+      worstMo && kv('Worst month', `${worstMo.mpg.toFixed(1)} mpg`, moName(worstMo.m)),
+      kv('Fuel per 100 mi', `${(100 / s.avg).toFixed(2)} gal`),
+    ]) +
+    group('Driving', [
+      kv('Average tank', `${Math.round(s.miles / T.length).toLocaleString()} mi`, `${(s.gal / T.length).toFixed(2)} gal`),
+      bigFill && kv('Estimated range', `${Math.round(bigFill * s.avg).toLocaleString()} mi`, `largest fill ${bigFill.toFixed(1)} gal × ${s.avg.toFixed(1)} mpg`),
+      perMonth && kv('Miles per month', Math.round(perMonth).toLocaleString(), `${Math.round(perMonth * 12).toLocaleString()} mi a year at this pace`),
+      gap && kv('Days between fill-ups', gap.toFixed(1)),
+      sinceLast != null && sinceLast >= 0 && kv('Last fill-up', sinceLast === 0 ? 'Today' : `${sinceLast} day${sinceLast > 1 ? 's' : ''} ago`),
+      dated.length && kv('Tracking since', fmtDate(dated[0].date, {month:'short', day:'numeric', year:'numeric'})),
+    ]) +
+    group('Fuel prices', [
+      cheap && cheap !== dear && kv('Cheapest fill', `${money(cheap.price, 3)}/gal`, fmtDate(cheap.date, {month:'short', day:'numeric', year:'numeric'})),
+      dear && cheap !== dear && kv('Priciest fill', `${money(dear.price, 3)}/gal`, fmtDate(dear.date, {month:'short', day:'numeric', year:'numeric'})),
+      priced.length && kv('Spent in last 30 days', money(last30)),
+      pricedSpan >= 28 && kv('Average per month', money(s.spent / pricedSpan * 30.44)),
+    ]);
+  $('detailsCard').style.display = '';
 }
 
 function buildChartTabs(){
@@ -818,7 +935,7 @@ $('editDelete').onclick = () => {
    Car Scanner's correction scales the FUEL it thinks you used. If it reports 35 mpg but the pump says 30,
    it under-counted fuel by 35/30 and the correction should go UP by that ratio.
    Each sample: rawFuel = what Car Scanner would have counted with no correction = miles / (scannerMpg × factorInUse). */
-const csFactor = () => parseFloat(localStorage.getItem(CSF_KEY)) || 1;
+const csFactor = () => parseFloat(localStorage.getItem(csfKey())) || 1;
 
 function calibSamples(){
   return getTanks().filter(t => t.e.obdMpg > 0).map(t => ({
@@ -861,9 +978,9 @@ function renderCalib(){
       <td class="num">${errs[samples.length-1-i] >= 0 ? '+' : ''}${errs[samples.length-1-i].toFixed(1)}%</td></tr>`).join('')}
     </tbody></table>`;
   const ap = $('calibApply');
-  if(ap) ap.onclick = () => { localStorage.setItem(CSF_KEY, rec.toFixed(3)); renderCalib(); toast('Correction updated'); };
+  if(ap) ap.onclick = () => { localStorage.setItem(csfKey(), rec.toFixed(3)); renderCalib(); toast('Correction updated'); };
 }
-$('csFactor').onchange = ev => { const v = parseFloat(ev.target.value); if(v > 0){ localStorage.setItem(CSF_KEY, v); renderCalib(); } };
+$('csFactor').onchange = ev => { const v = parseFloat(ev.target.value); if(v > 0){ localStorage.setItem(csfKey(), v); renderCalib(); } };
 $('openCalib').onclick = () => { $('settingsSheet').close(); renderCalib(); $('calibSheet').showModal(); };
 $('calibClose').onclick = () => $('calibSheet').close();
 
@@ -881,8 +998,10 @@ async function share(name, text, type){
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-action]'); if(!a) return;
   if(a.dataset.action === 'backup'){
-    if(!entries.length) return toast('Nothing to back up yet');
-    share(`mpg-backup-${today()}.json`, JSON.stringify({ app:'mpg-tracker', version:2, exported:new Date().toISOString(), entries }, null, 1), 'application/json');
+    const all = cars.map(c => ({ ...c, csFactor: parseFloat(localStorage.getItem(c.id === 'main' ? CSF_KEY : CSF_KEY + '_' + c.id)) || null,
+      entries: c.id === carId ? entries : loadEntries(c.id) }));
+    if(!all.some(c => c.entries.length)) return toast('Nothing to back up yet');
+    share(`mpg-backup-${today()}.json`, JSON.stringify({ app:'mpg-tracker', version:3, exported:new Date().toISOString(), cars: all }, null, 1), 'application/json');
   }
   if(a.dataset.action === 'import') $('importFile').click();
 });
@@ -903,11 +1022,13 @@ function parseCSV(text){
 
 $('importFile').onchange = async ev => {
   const file = ev.target.files[0]; ev.target.value = ''; if(!file) return;
-  let incoming = [];
+  let incoming = [], carSets = null;
   try{
     const text = await file.text();
     if(/^\s*[\[{]/.test(text)){
-      const data = JSON.parse(text); incoming = Array.isArray(data) ? data : data.entries || [];
+      const data = JSON.parse(text);
+      if(Array.isArray(data?.cars)) carSets = data.cars;
+      else incoming = Array.isArray(data) ? data : data.entries || [];
     } else {
       const [head, ...rows] = parseCSV(text);
       const col = n => head.findIndex(h => h.trim().toLowerCase() === n);
@@ -917,13 +1038,35 @@ $('importFile').onchange = async ev => {
         ...(parseFloat(r[cp]) > 0 ? { price: parseFloat(r[cp]) } : {}), ...(cf >= 0 && r[cf] === 'yes' ? { partial: true } : {}) }));
     }
   }catch(e){ return toast('Could not read that file'); }
-  const have = new Set(entries.map(e => e.odo));
+  let count = 0;
+  if(carSets){
+    // v3 backup: merge each car into the car with the same id (or name), creating any that are missing.
+    for(const c of carSets){
+      let target = cars.find(x => x.id === c.id) || cars.find(x => x.name === c.name);
+      if(!target){ target = { id: c.id || newId(), name: c.name || 'Car' }; cars.push(target); saveCars(); }
+      const list = target.id === carId ? entries : loadEntries(target.id);
+      const added = mergeEntries(list, c.entries || []);
+      if(added){ localStorage.setItem(entriesKey(target.id), JSON.stringify(list)); count += added; }
+      const k = target.id === 'main' ? CSF_KEY : CSF_KEY + '_' + target.id;
+      if(c.csFactor > 0 && !localStorage.getItem(k)) localStorage.setItem(k, c.csFactor);
+    }
+  } else {
+    count = mergeEntries(entries, incoming);
+    if(count) saveEntries();
+  }
+  if(!count) return toast('Nothing new to import');
+  render();
+  $('settingsSheet').open && $('settingsSheet').close();
+  toast(`Imported ${count} entr${count === 1 ? 'y' : 'ies'}`);
+};
+
+// Adds entries at odometer readings the list doesn't have yet; never changes existing ones. Returns how many were added.
+function mergeEntries(list, incoming){
+  const have = new Set(list.map(e => e.odo));
   const added = incoming.filter(e => typeof e.odo === 'number' && !isNaN(e.odo) && !have.has(e.odo) && have.add(e.odo))
     .map(e => ({ ...e, id: e.id || newId(), gallons: +e.gallons || 0, ...(!(+e.gallons > 0) ? { isBaseline: true } : {}) }));
-  if(!added.length) return toast('Nothing new to import');
-  entries.push(...added); saveEntries(); render();
-  $('settingsSheet').open && $('settingsSheet').close();
-  toast(`Imported ${added.length} entr${added.length === 1 ? 'y' : 'ies'}`);
+  list.push(...added); list.sort((a,b)=> a.odo - b.odo);
+  return added.length;
 };
 
 $('exportBtn').onclick = () => {
@@ -932,13 +1075,60 @@ $('exportBtn').onclick = () => {
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
   const csv = 'Date,Odometer,Gallons,MPG,Mode,Notes,CarScannerMPG,Price,Partial\n' + entries.map(e =>
     [e.date || '', e.odo, e.gallons, mpg.get(e.id) || '', e.mode || '', q(e.notes), e.obdMpg ?? '', e.price ?? '', e.partial ? 'yes' : ''].join(',')).join('\n');
-  share('mpg_history.csv', csv, 'text/csv');
+  share(`mpg_history_${currentCar().name.replace(/[^\w-]+/g, '_')}.csv`, csv, 'text/csv');
 };
 
 $('clearBtn').onclick = () => {
-  if(!confirm('Delete ALL fill-up data? Back up first — this cannot be undone.')) return;
-  entries = []; saveEntries(); $('settingsSheet').close(); render(); toast('All data cleared');
+  if(!confirm(`Delete all ${entries.length} entries for ${currentCar().name}? Back up first — this cannot be undone.`)) return;
+  entries = []; saveEntries(); $('settingsSheet').close(); render(); toast('Entries cleared');
 };
+
+/* ===================== Cars ===================== */
+function switchCar(id){
+  carId = id; localStorage.setItem(CAR_KEY, id);
+  entries = loadEntries().sort((a,b)=> a.odo - b.odo);
+  tab = 'add'; document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'add'));
+  render();
+}
+function renderCars(){
+  $('carList').innerHTML = cars.map(c => {
+    const list = c.id === carId ? entries : loadEntries(c.id);
+    const odo = list.length ? list.at(-1).odo.toLocaleString() + ' mi' : 'No entries yet';
+    const n = list.filter(e => e.gallons > 0).length;
+    return `<div class="car-row" data-id="${esc(c.id)}">
+      <button class="pick ${c.id === carId ? 'on' : ''}" data-act="pick"><svg><use href="#i-car"/></svg>
+        <div style="min-width:0"><div class="lt">${esc(c.name)}</div><div class="ld">${n} fill-up${n === 1 ? '' : 's'} · ${odo}</div></div></button>
+      <button class="icon-btn" data-act="rename" aria-label="Rename"><svg><use href="#i-edit"/></svg></button>
+      ${cars.length > 1 ? `<button class="icon-btn" data-act="delete" aria-label="Delete"><svg style="fill:var(--danger)"><use href="#i-del"/></svg></button>` : ''}
+    </div>`;
+  }).join('');
+}
+$('carList').onclick = ev => {
+  const b = ev.target.closest('[data-act]'); if(!b) return;
+  const c = cars.find(x => x.id === b.closest('.car-row').dataset.id);
+  if(b.dataset.act === 'pick'){ switchCar(c.id); $('carsSheet').close(); toast(`Switched to ${c.name}`); return; }
+  if(b.dataset.act === 'rename'){
+    const name = prompt('Car name', c.name)?.trim(); if(!name) return;
+    c.name = name.slice(0, 40); saveCars(); renderCars(); render(); return;
+  }
+  if(b.dataset.act === 'delete'){
+    const n = (c.id === carId ? entries : loadEntries(c.id)).length;
+    if(!confirm(`Delete ${c.name}${n ? ` and its ${n} entries` : ''}? Back up first — this cannot be undone.`)) return;
+    cars = cars.filter(x => x !== c); saveCars();
+    localStorage.removeItem(entriesKey(c.id)); localStorage.removeItem(c.id === 'main' ? CSF_KEY : CSF_KEY + '_' + c.id);
+    if(c.id === carId) switchCar(cars[0].id);
+    renderCars(); render(); toast(`${c.name} deleted`);
+  }
+};
+$('addCar').onclick = () => {
+  const name = prompt('Name this car (e.g. "Civic" or "Mom\'s RAV4")')?.trim(); if(!name) return;
+  const c = { id: newId(), name: name.slice(0, 40) };
+  cars.push(c); saveCars();   // first write of the car list; the original car keeps id 'main' and its v1 key
+  switchCar(c.id); $('carsSheet').close(); toast(`Added ${c.name}`);
+};
+const openCars = () => { renderCars(); $('carsSheet').showModal(); };
+$('carChip').onclick = openCars;
+$('openCars').onclick = () => { $('settingsSheet').close(); openCars(); };
 
 /* ===================== Navigation & sheets ===================== */
 function switchTab(name){
@@ -948,7 +1138,11 @@ function switchTab(name){
   document.querySelector('.page.active')?.scrollTo(0, 0);
 }
 $('nav').onclick = ev => { const b = ev.target.closest('button'); if(b) switchTab(b.dataset.tab); };
-$('settingsBtn').onclick = () => { renderThemePicker(); $('settingsSheet').showModal(); };
+$('settingsBtn').onclick = () => {
+  renderThemePicker();
+  $('carsLd').textContent = cars.length > 1 ? `${cars.length} cars · showing ${currentCar().name}` : `Add another car to track it separately`;
+  $('settingsSheet').showModal();
+};
 document.querySelectorAll('dialog.sheet').forEach(d => d.addEventListener('click', ev => { if(ev.target === d) d.close(); }));
 
 // Android hardware back closes an open sheet first (Capacitor build only).

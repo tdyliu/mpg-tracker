@@ -1,6 +1,8 @@
 # MPG Tracker
 
 Offline phone app for real-world MPG. Log odometer and gallons at each fill-up to get per-tank and lifetime MPG, tagged by how you drove (Eco / Normal / Sport). It also has:
+- multiple cars, each with its own entries, stats and Car Scanner correction
+- detailed stats: best/worst/median tank, best and worst month, last-5 trend, range, miles per month, fill-up interval, and price extremes
 - optional fuel price, for cost per mile and total spent
 - partial-fill support
 - trend and by-mode charts
