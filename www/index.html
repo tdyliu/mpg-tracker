@@ -66,6 +66,11 @@
   .field input:focus{border-color:var(--primary);}
   .field input.big{font-size:28px;font-weight:600;padding:14px 16px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .opt{font-weight:400;opacity:.7;font-size:11.5px;}
+  .toggle{width:100%;min-height:54px;border-radius:var(--r-sm);border:2px solid transparent;background:var(--surface2);color:var(--text);
+    font-size:16px;font-weight:600;cursor:pointer;transition:background .2s,color .2s;}
+  .toggle[aria-pressed="true"]{background:var(--pc);color:var(--on-pc);}
+  .toggle:active{transform:scale(.97);}
   .error{color:var(--danger);font-size:13px;min-height:18px;margin:2px 4px 8px;}
 
   /* Mode segmented buttons */
@@ -183,6 +188,7 @@
     background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;
     transition:opacity .2s, transform .25s;}
   #toast.show{opacity:1;transform:translate(-50%,0);}
+  #toast button{border:none;background:none;color:inherit;font-weight:800;margin-left:14px;padding:4px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;}
 
   .onboard{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;}
   .onboard .art{width:84px;height:84px;border-radius:28px;background:var(--pc);display:grid;place-items:center;margin-bottom:20px;}
@@ -247,7 +253,12 @@
       <div class="row2">
         <div class="field"><label for="gallons">Gallons</label>
           <input class="num" type="number" inputmode="decimal" id="gallons" placeholder="10.2"></div>
+        <div class="field"><label for="price">Price / gal <span class="opt">optional</span></label>
+          <input class="num" type="number" inputmode="decimal" id="price" placeholder="3.49"></div>
+      </div>
+      <div class="row2">
         <div class="field"><label for="date">Date</label><input type="date" id="date"></div>
+        <div class="field"><label>Fill</label><button type="button" class="toggle" id="partialBtn" aria-pressed="false">Full tank</button></div>
       </div>
       <div class="field"><label>How you drove this tank</label><div class="seg" id="addMode"></div></div>
       <div class="preview" id="preview"></div>
@@ -290,11 +301,12 @@
 <!-- Settings sheet -->
 <dialog class="sheet" id="settingsSheet"><div class="sheet-handle"></div><div class="sheet-body">
   <h2>Appearance</h2>
-  <p class="lead">Material You follows your phone's light/dark setting and builds the palette from the colour you pick.</p>
+  <p class="lead">Material You follows your phone's light/dark setting and builds the palette from your wallpaper or a colour you pick.</p>
   <div class="themes" id="themeGrid"></div>
   <div id="seedWrap">
     <div class="section overline">Material You colour</div>
     <div class="seeds" id="seeds"></div>
+    <p class="lead" id="seedNote" style="margin:10px 0 0;font-size:12.5px"></p>
   </div>
   <div class="section overline">Tools</div>
   <button class="list-btn" id="openCalib"><svg><use href="#i-tune"/></svg><div><div class="lt">Car Scanner calibration</div><div class="ld">Get a fuel correction factor from your real fill-ups</div></div></button>
@@ -313,6 +325,10 @@
     <div class="field" id="editGalWrap"><label for="editGal">Gallons</label><input class="num" type="number" inputmode="decimal" id="editGal"></div>
     <div class="field"><label for="editDate">Date</label><input type="date" id="editDate"></div>
   </div>
+  <div class="row2" id="editExtra">
+    <div class="field"><label for="editPrice">Price / gal</label><input class="num" type="number" inputmode="decimal" id="editPrice"></div>
+    <div class="field"><label>Fill</label><button type="button" class="toggle" id="editPartial" aria-pressed="false">Full tank</button></div>
+  </div>
   <div class="field"><label for="editNotes">Notes</label><input type="text" id="editNotes"></div>
   <div class="field" id="editObdWrap"><label for="editObd">Car Scanner trip MPG</label><input class="num" type="number" inputmode="decimal" id="editObd"></div>
   <div class="error" id="editError"></div>
@@ -325,7 +341,7 @@
   <h2>Car Scanner calibration</h2>
   <p class="lead">Car Scanner estimates fuel from sensor data, so it drifts. Your pump receipts are the truth &mdash; this compares the two and tells you what correction to enter.</p>
   <div id="calibBody"></div>
-  <div class="field" style="margin-top:16px"><label for="csFactor">Correction currently set in Car Scanner</label>
+  <div class="field" style="margin-top:16px"><label for="csFactor">Correction currently set in Car Scanner <span class="opt">1.000 = its own estimate · lower shows higher MPG · higher shows lower MPG</span></label>
     <input class="num" type="number" inputmode="decimal" step="0.001" id="csFactor"></div>
   <div class="section overline">How to log a sample</div>
   <ol class="steps">
@@ -336,6 +352,7 @@
   <button class="btn tonal" id="calibClose" style="margin-top:18px">Done</button>
 </div></dialog>
 
+<script src="./capacitor.js"></script>
 <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
 <div id="toast"></div>
 
@@ -364,9 +381,20 @@ const today = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTim
 
 let entries = loadEntries().sort((a,b)=> a.odo - b.odo);
 
-function toast(msg){
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.t); toast.t = setTimeout(()=> t.classList.remove('show'), 1900);
+function toast(msg, action){
+  const t = $('toast');
+  t.innerHTML = esc(msg) + (action ? `<button type="button">${esc(action.label)}</button>` : '');
+  t.style.pointerEvents = action ? 'auto' : 'none';
+  if(action) t.querySelector('button').onclick = () => { t.classList.remove('show'); action.run(); };
+  t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(()=> t.classList.remove('show'), action ? 5000 : 1900);
+}
+const money = (v, d=2) => '$' + v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const PRICE_KEY = 'mpg_tracker_last_price';
+function wireToggle(btn, on){
+  const set = v => { btn.setAttribute('aria-pressed', v); btn.textContent = v ? 'Partial' : 'Full tank'; };
+  set(!!on); btn.onclick = () => { set(btn.getAttribute('aria-pressed') !== 'true'); btn.dispatchEvent(new Event('change')); };
+  return () => btn.getAttribute('aria-pressed') === 'true';
 }
 
 /* ===================== Drive modes ===================== */
@@ -412,20 +440,21 @@ function hexToOklch(hex){
   return { C: Math.hypot(A,B), H: (Math.atan2(B,A)*180/Math.PI + 360) % 360 };
 }
 
-function tokens(seed, dark, black){
+function tokens(seed, dark, black, tertSeed){
   const { C, H } = hexToOklch(seed);
+  const T = tertSeed ? hexToOklch(tertSeed).H : H + 60;   // tertiary hue: wallpaper's 3rd accent, else seed + 60°
   const c = Math.max(Math.min(C, .16), .05);         // accent chroma, tamed like M3 "tonal spot"
   const n = Math.min(C, .1) * .18;                   // neutral tint for surfaces
   const k = (L, ch, h=H) => `oklch(${L} ${ch.toFixed(4)} ${h.toFixed(1)})`;
   const mode = (h) => dark ? k(.8, .14, h) : k(.56, .16, h);
   return dark ? {
     bg: black ? '#000' : k(.17, n), surface: black ? k(.15, n) : k(.215, n*1.2), surface2: k(.27, n*1.4), outline: k(.34, n*1.4),
-    primary: k(.82, c*.8), 'on-primary': k(.26, c*.6), pc: k(.36, c*.6), 'on-pc': k(.92, c*.35), tertiary: k(.8, c*.7, H+60),
+    primary: k(.82, c*.8), 'on-primary': k(.26, c*.6), pc: k(.36, c*.6), 'on-pc': k(.92, c*.35), tertiary: k(.8, c*.7, T),
     text: k(.93, n*.5), muted: k(.74, n), danger: k(.75, .15, 25),
     eco: mode(150), normal: mode(250), sport: mode(35), none: k(.6, n), scheme: 'dark',
   } : {
     bg: k(.985, n*.5), surface: k(.955, n), surface2: k(.92, n*1.2), outline: k(.86, n*1.2),
-    primary: k(.5, c), 'on-primary': '#fff', pc: k(.9, c*.45), 'on-pc': k(.28, c*.7), tertiary: k(.52, c, H+60),
+    primary: k(.5, c), 'on-primary': '#fff', pc: k(.9, c*.45), 'on-pc': k(.28, c*.7), tertiary: k(.52, c, T),
     text: k(.22, n), muted: k(.47, n), danger: k(.55, .19, 25),
     eco: mode(150), normal: mode(250), sport: mode(35), none: k(.65, n), scheme: 'light',
   };
@@ -435,14 +464,24 @@ const cssToHex = (() => { const cx = document.createElement('canvas').getContext
   return css => { cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0,0,1,1);
     const d = cx.getImageData(0,0,1,1).data; return '#' + [d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); }; })();
 
+// Native plugins exist only inside the Android/iOS app; on the web this returns null.
+const plugin = name => window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin(name) : null;
+let native = null;   // { dark, supported, accent1..3 } from the DynamicColor plugin (Android 12+ wallpaper palette)
+const wallpaper = () => native?.supported ? native : null;
+
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 let themeId = localStorage.getItem(THEME_KEY) || 'material';
 if(!THEMES.some(t => t.id === themeId)) themeId = 'material';
 
 function themeTokens(t){
-  const seed = t.seed || localStorage.getItem(SEED_KEY) || SEEDS[0];
-  const dark = t.scheme === 'auto' ? sysDark.matches : t.scheme === 'dark';
-  return tokens(seed, dark, t.black);
+  let seed = t.seed, tert;
+  if(!seed){
+    const saved = localStorage.getItem(SEED_KEY) || (wallpaper() ? 'wallpaper' : SEEDS[0]);
+    if(saved === 'wallpaper' && wallpaper()){ seed = native.accent1; tert = native.accent3; }
+    else seed = saved === 'wallpaper' ? SEEDS[0] : saved;
+  }
+  const dark = t.scheme === 'auto' ? (native ? native.dark : sysDark.matches) : t.scheme === 'dark';
+  return tokens(seed, dark, t.black, tert);
 }
 
 function applyTheme(){
@@ -451,10 +490,15 @@ function applyTheme(){
   for(const [key, v] of Object.entries(tk)) if(key !== 'scheme') root.setProperty('--'+key, v);
   root.colorScheme = tk.scheme;
   document.querySelector('meta[name=theme-color]').content = cssToHex(tk.bg);
-  const SB = window.Capacitor?.Plugins?.StatusBar;   // native Android status bar (Capacitor build only)
+  const SB = plugin('StatusBar');
   if(SB){ SB.setBackgroundColor({ color: cssToHex(tk.bg) }).catch(()=>{}); SB.setStyle({ style: tk.scheme === 'dark' ? 'DARK' : 'LIGHT' }).catch(()=>{}); }
 }
-sysDark.addEventListener('change', () => { if(themeId === 'material') applyTheme(); });
+sysDark.addEventListener('change', () => { if(themeId === 'material') applyTheme(); if($('settingsSheet').open) renderThemePicker(); });
+
+async function loadNativeColors(){
+  const P = plugin('DynamicColor'); if(!P) return;
+  try{ native = await P.get(); applyTheme(); if($('settingsSheet').open) renderThemePicker(); }catch(e){}
+}
 
 function renderThemePicker(){
   $('themeGrid').innerHTML = THEMES.map(t => {
@@ -462,10 +506,15 @@ function renderThemePicker(){
     return `<button class="theme ${t.id===themeId?'on':''}" data-id="${t.id}">
       <span class="sw" style="background:conic-gradient(from 225deg, ${tk.primary} 0 25%, ${tk.tertiary} 0 50%, ${tk.surface2} 0 75%, ${tk.bg} 0)"></span>${t.name}</button>`;
   }).join('');
-  const seed = localStorage.getItem(SEED_KEY) || SEEDS[0];
+  const w = wallpaper();
+  const seed = localStorage.getItem(SEED_KEY) || (w ? 'wallpaper' : SEEDS[0]);
   $('seedWrap').style.display = themeId === 'material' ? '' : 'none';
-  $('seeds').innerHTML = SEEDS.map(s => `<button class="seed ${s===seed?'on':''}" data-seed="${s}" style="background:${s}" aria-label="${s}"></button>`).join('')
-    + `<label class="seed seed-custom ${SEEDS.includes(seed)?'':'on'}" aria-label="Custom colour"><input type="color" id="seedPick" value="${seed}"></label>`;
+  $('seedNote').textContent = w ? 'The first swatch uses your wallpaper colours, like the rest of your phone.'
+    : native ? 'Wallpaper colours need Android 12 or newer.' : 'Wallpaper colours work in the Android app; browsers can\'t read them.';
+  $('seeds').innerHTML = (w ? `<button class="seed ${seed==='wallpaper'?'on':''}" data-seed="wallpaper" aria-label="Wallpaper colours"
+      style="background:conic-gradient(${w.accent1} 0 34%, ${w.accent2} 0 67%, ${w.accent3} 0)"></button>` : '')
+    + SEEDS.map(s => `<button class="seed ${s===seed?'on':''}" data-seed="${s}" style="background:${s}" aria-label="${s}"></button>`).join('')
+    + `<label class="seed seed-custom ${SEEDS.includes(seed)||seed==='wallpaper'?'':'on'}" aria-label="Custom colour"><input type="color" id="seedPick" value="${seed.startsWith('#') ? seed : SEEDS[0]}"></label>`;
 }
 $('themeGrid').onclick = ev => { const b = ev.target.closest('.theme'); if(!b) return;
   themeId = b.dataset.id; localStorage.setItem(THEME_KEY, themeId); applyTheme(); renderThemePicker(); };
@@ -475,18 +524,32 @@ $('seeds').oninput = ev => { if(ev.target.id !== 'seedPick') return;
   localStorage.setItem(SEED_KEY, ev.target.value); applyTheme(); };
 $('seeds').onchange = ev => { if(ev.target.id === 'seedPick') renderThemePicker(); };
 applyTheme();
+loadNativeColors();
+plugin('App')?.addListener('resume', loadNativeColors);   // wallpaper or dark mode may have changed while away
 
 /* ===================== Derived data ===================== */
-// A "tank" is the stretch between two consecutive entries; its MPG belongs to the later entry.
+// A "tank" runs from one full fill (or the starting odometer) to the next full fill; its MPG belongs to the
+// closing entry. Partial fills in between add their gallons to that tank instead of getting an MPG of their own.
 function getTanks(){
   const out = [];
+  let start = entries[0], gal = 0, cost = 0;
   for(let i = 1; i < entries.length; i++){
-    const e = entries[i], prev = entries[i-1];
-    if(!(e.gallons > 0)) continue;
-    const miles = e.odo - prev.odo;
-    out.push({ e, prev, miles, gallons: e.gallons, mpg: miles / e.gallons, mode: modeOf(e) });
+    const e = entries[i];
+    if(!(e.gallons > 0)){ start = e; gal = 0; cost = 0; continue; }   // a later baseline restarts tracking
+    gal += e.gallons;
+    cost = cost != null && e.price > 0 ? cost + e.gallons * e.price : null;
+    if(e.partial) continue;
+    const miles = e.odo - start.odo;
+    out.push({ e, prev: start, miles, gallons: gal, mpg: miles / gal, mode: modeOf(e), cost });
+    start = e; gal = 0; cost = 0;
   }
   return out;
+}
+// Gallons from partial fills since the last full fill, and where that tank started.
+function openTank(){
+  let i = entries.length - 1, g = 0;
+  while(i > 0 && entries[i].partial){ g += entries[i].gallons; i--; }
+  return { start: entries[i], g };
 }
 
 /* ===================== Rendering ===================== */
@@ -513,7 +576,12 @@ function summary(){
   const tanks = getTanks();
   if(!tanks.length) return null;
   const miles = tanks.reduce((s,t)=> s + t.miles, 0), gal = tanks.reduce((s,t)=> s + t.gallons, 0);
-  return { tanks, last: tanks.at(-1), avg: miles / gal, miles, gal, best: tanks.reduce((a,b)=> b.mpg > a.mpg ? b : a) };
+  const costed = tanks.filter(t => t.cost != null);
+  const spent = entries.reduce((s,e)=> s + (e.price > 0 ? e.gallons * e.price : 0), 0);
+  const pricedGal = entries.reduce((s,e)=> s + (e.price > 0 ? e.gallons : 0), 0);
+  const cpm = costed.length ? costed.reduce((s,t)=> s + t.cost, 0) / costed.reduce((s,t)=> s + t.miles, 0) : null;
+  return { tanks, last: tanks.at(-1), avg: miles / gal, miles, gal, best: tanks.reduce((a,b)=> b.mpg > a.mpg ? b : a),
+           spent, avgPrice: pricedGal ? spent / pricedGal : null, cpm, lastCost: costed.at(-1) };
 }
 
 function renderGlance(){
@@ -539,7 +607,11 @@ function renderStats(){
       <div class="s">${s.last.miles.toFixed(0)} mi · ${s.last.gallons.toFixed(2)} gal</div></div>
     <div class="tile"><div class="overline">Average</div><div class="v num">${s.avg.toFixed(1)}</div><div class="s">${s.tanks.length} tank${s.tanks.length>1?'s':''}</div></div>
     <div class="tile"><div class="overline">Best tank</div><div class="v num">${s.best.mpg.toFixed(1)}</div><div class="s">${fmtDate(s.best.e.date)}${s.best.mode!=='none'?' · '+MODES[s.best.mode].label:''}</div></div>
-    <div class="tile"><div class="overline">Distance</div><div class="v num">${Math.round(s.miles).toLocaleString()}</div><div class="s">${s.gal.toFixed(1)} gal burned</div></div>`;
+    <div class="tile"><div class="overline">Distance</div><div class="v num">${Math.round(s.miles).toLocaleString()}</div><div class="s">${s.gal.toFixed(1)} gal burned</div></div>`
+    + (s.spent > 0 ? `
+    <div class="tile"><div class="overline">Cost / mile</div><div class="v num">${s.cpm != null ? money(s.cpm * 100, 1).slice(1) + '¢' : '—'}</div>
+      <div class="s">${s.lastCost ? 'last tank ' + money(s.lastCost.cost) : 'log prices to see this'}</div></div>
+    <div class="tile"><div class="overline">Fuel spent</div><div class="v num">${money(s.spent, 0)}</div><div class="s">avg ${money(s.avgPrice)}/gal</div></div>` : '');
 
   buildChartTabs();
   $('chartArea').innerHTML = chartKind === 'trend' ? trendChart(s) : modeChart(s);
@@ -643,13 +715,13 @@ function renderHistory(){
     const t = tanks.get(e.id), m = modeOf(e);
     const icon = e.isBaseline ? 'i-flag' : MODES[m]?.icon || 'i-none';
     const parts = [ `${e.odo.toLocaleString()} mi` ];
-    if(!e.isBaseline) parts.push(`${(+e.gallons).toFixed(2)} gal`);
+    if(!e.isBaseline) parts.push(`${(+e.gallons).toFixed(2)} gal` + (e.price > 0 ? ` @ ${money(e.price, 3)}` : ''));
     if(e.notes && !e.isBaseline) parts.push(esc(e.notes));
     return `<div class="hist-item" data-id="${e.id}">
       <div class="hist-badge" style="--m:${e.isBaseline ? 'var(--primary)' : 'var(--'+m+')'}"><svg><use href="#${icon}"/></svg></div>
       <div class="hist-main"><div class="t">${fmtDate(e.date,{month:'short',day:'numeric',year:'numeric'}) || 'No date'}${e.isBaseline ? ' · Start' : ''}</div>
         <div class="d">${parts.join(' · ')}</div></div>
-      <div class="hist-mpg">${t ? `<b class="num">${t.mpg.toFixed(1)}</b><span>mpg</span>` : ''}</div></div>`;
+      <div class="hist-mpg">${t ? `<b class="num">${t.mpg.toFixed(1)}</b><span>mpg</span>` : e.partial ? '<span>partial</span>' : ''}</div></div>`;
   }).join('') || '<div class="empty">No entries yet.</div>';
 }
 $('historyList').onclick = ev => { const it = ev.target.closest('.hist-item'); if(it) openEdit(it.dataset.id); };
@@ -658,22 +730,26 @@ $('historyList').onclick = ev => { const it = ev.target.closest('.hist-item'); i
 let addMode = MODES[localStorage.getItem(MODE_KEY)] ? localStorage.getItem(MODE_KEY) : 'normal';
 buildSeg($('addMode'), addMode, v => { addMode = v; localStorage.setItem(MODE_KEY, v); });
 $('date').value = today(); $('baselineDate').value = today();
+const isPartial = wireToggle($('partialBtn'), false);
+$('partialBtn').addEventListener('change', () => updatePreview());
+if(localStorage.getItem(PRICE_KEY)) $('price').placeholder = localStorage.getItem(PRICE_KEY);
 
 function updatePreview(){
   const odo = parseFloat($('odo').value), gal = parseFloat($('gallons').value), last = entries.at(-1);
   const el = $('preview');
   if(!last || isNaN(odo)){ el.innerHTML = ''; return; }
-  const miles = odo - last.odo;
-  if(miles <= 0){ el.innerHTML = `<span>Last reading: ${last.odo.toLocaleString()} mi</span>`; return; }
-  el.innerHTML = gal > 0 ? `<b class="num">${(miles/gal).toFixed(1)} mpg</b><span>· ${miles.toFixed(0)} mi this tank</span>`
-                         : `<span>${miles.toFixed(0)} mi since last fill-up</span>`;
+  if(odo <= last.odo){ el.innerHTML = `<span>Last reading: ${last.odo.toLocaleString()} mi</span>`; return; }
+  const { start, g } = openTank(), miles = odo - start.odo;
+  if(isPartial()){ el.innerHTML = `<span>Partial fill · MPG is worked out at your next full tank</span>`; return; }
+  el.innerHTML = gal > 0 ? `<b class="num">${(miles/(gal+g)).toFixed(1)} mpg</b><span>· ${miles.toFixed(0)} mi this tank</span>`
+                         : `<span>${miles.toFixed(0)} mi since last full fill</span>`;
 }
 $('odo').addEventListener('input', updatePreview);
 $('gallons').addEventListener('input', updatePreview);
 
 $('addBtn').onclick = () => {
   const odo = parseFloat($('odo').value), gallons = parseFloat($('gallons').value);
-  const notes = $('notes').value.trim(), obdRaw = $('obdMpg').value.trim();
+  const notes = $('notes').value.trim(), obdRaw = $('obdMpg').value.trim(), price = parseFloat($('price').value);
   const err = $('error'); err.textContent = '';
   if(isNaN(odo) || odo <= 0) return err.textContent = 'Enter a valid odometer reading.';
   if(isNaN(gallons) || gallons <= 0) return err.textContent = 'Enter how many gallons you filled.';
@@ -682,12 +758,15 @@ $('addBtn').onclick = () => {
   if(odo < maxOdo) return err.textContent = `That's lower than your latest reading (${maxOdo.toLocaleString()}). Check the number.`;
 
   const entry = { id: newId(), odo, gallons, date: $('date').value, notes, obdMpg: obdRaw === '' ? null : parseFloat(obdRaw), mode: addMode };
+  if(price > 0){ entry.price = price; localStorage.setItem(PRICE_KEY, price); $('price').placeholder = price; }
+  if(isPartial()) entry.partial = true;
   if(entry.obdMpg) entry.obdFactor = csFactor();   // remember which correction Car Scanner was using for this tank
   entries.push(entry); saveEntries();
-  ['odo','gallons','notes','obdMpg'].forEach(id => $(id).value = '');
+  ['odo','gallons','price','notes','obdMpg'].forEach(id => $(id).value = '');
   $('date').value = today();
+  if(isPartial()) $('partialBtn').click();
   navigator.vibrate?.(15);
-  toast('Fill-up added');
+  toast(entry.partial ? 'Partial fill saved' : 'Fill-up added', { label: 'Undo', run: () => { entries = entries.filter(x => x !== entry); saveEntries(); render(); } });
   switchTab('stats');
 };
 
@@ -699,14 +778,15 @@ $('baselineBtn').onclick = () => {
 };
 
 /* ===================== Edit entry ===================== */
-let editing = null, editMode = null;
+let editing = null, editMode = null, editIsPartial = () => false;
 function openEdit(id){
   const e = entries.find(x => x.id === id); if(!e) return;
   editing = e; editMode = MODES[e.mode] ? e.mode : null;
   const t = getTanks().find(t => t.e.id === id);
   $('editTitle').textContent = e.isBaseline ? 'Starting point' : 'Edit fill-up';
   $('editLead').textContent = `${e.odo.toLocaleString()} mi` + (t ? ` · ${t.miles.toFixed(0)} mi this tank · ${t.mpg.toFixed(1)} mpg` : '');
-  $('editModeWrap').style.display = $('editGalWrap').style.display = $('editObdWrap').style.display = e.isBaseline ? 'none' : '';
+  $('editModeWrap').style.display = $('editGalWrap').style.display = $('editObdWrap').style.display = $('editExtra').style.display = e.isBaseline ? 'none' : '';
+  $('editPrice').value = e.price ?? ''; editIsPartial = wireToggle($('editPartial'), e.partial);
   buildSeg($('editMode'), editMode, v => editMode = v);
   $('editGal').value = e.gallons; $('editDate').value = e.date || ''; $('editNotes').value = e.notes || ''; $('editObd').value = e.obdMpg ?? '';
   $('editError').textContent = '';
@@ -720,14 +800,18 @@ $('editSave').onclick = () => {
     const obd = $('editObd').value.trim() === '' ? null : parseFloat($('editObd').value);
     if(obd !== e.obdMpg && obd && e.obdFactor == null) e.obdFactor = csFactor();
     Object.assign(e, { gallons: g, obdMpg: obd });
+    const pr = parseFloat($('editPrice').value);
+    if(pr > 0) e.price = pr; else delete e.price;
+    if(editIsPartial()) e.partial = true; else delete e.partial;
     if(editMode) e.mode = editMode;
   }
   Object.assign(e, { date: $('editDate').value, notes: $('editNotes').value.trim() });
   saveEntries(); $('editSheet').close(); render(); toast('Saved');
 };
 $('editDelete').onclick = () => {
-  if(!confirm('Delete this entry?')) return;
-  entries = entries.filter(x => x !== editing); saveEntries(); $('editSheet').close(); render(); toast('Entry deleted');
+  const gone = editing;
+  entries = entries.filter(x => x !== gone); saveEntries(); $('editSheet').close(); render();
+  toast('Entry deleted', { label: 'Undo', run: () => { entries.push(gone); saveEntries(); render(); } });
 };
 
 /* ===================== Car Scanner calibration =====================
@@ -743,10 +827,16 @@ function calibSamples(){
   }));
 }
 
+// Pool samples by fuel (big tanks count more), after dropping short top-ups and tanks >10% off the median,
+// which are usually a late trip reset or a typo. Returns { factor, used, dropped }.
 function recommendFactor(samples){
-  // TODO(human): combine the samples into one correction factor.
-  // Each sample's own ideal factor is gallons / rawFuel. Return a single number.
-  return samples.reduce((s,x) => s + x.gallons, 0) / samples.reduce((s,x) => s + x.rawFuel, 0);
+  const long = samples.filter(x => x.gallons >= 4);
+  const pool = long.length ? long : samples;
+  const ratios = pool.map(x => x.gallons / x.rawFuel).sort((a,b) => a - b);
+  const med = ratios[ratios.length >> 1];
+  const keep = pool.filter(x => Math.abs(x.gallons / x.rawFuel / med - 1) <= .1);
+  const sum = (arr, k) => arr.reduce((s,x) => s + x[k], 0);
+  return { factor: sum(keep, 'gallons') / sum(keep, 'rawFuel'), used: keep.length, dropped: samples.length - keep.length };
 }
 
 function renderCalib(){
@@ -756,15 +846,15 @@ function renderCalib(){
     $('calibBody').innerHTML = `<div class="empty" style="background:var(--surface2);border-radius:18px">No samples yet. Log Car Scanner's trip MPG on your next full fill-up (see below).</div>`;
     return;
   }
-  const rec = recommendFactor(samples), change = (rec / cur - 1) * 100;
+  const { factor: rec, used, dropped } = recommendFactor(samples), change = (rec / cur - 1) * 100;
   const close = Math.abs(change) < 1;
   const errs = samples.map(x => (x.scanner / x.real - 1) * 100);
   const spread = Math.max(...errs) - Math.min(...errs);
   $('calibBody').innerHTML = `
     <div class="calib-hero"><div class="overline" style="color:inherit;opacity:.75">Set correction to</div>
-      <div class="big num">${rec.toFixed(3)}</div>
+      <div class="big num">${rec.toFixed(3)}</div><div class="cap" style="margin-top:4px">= ${(rec*100).toFixed(1)}%</div>
       <div class="cap">${close ? 'Already within 1% &mdash; no change needed.' : `${change > 0 ? 'Raise' : 'Lower'} it ${Math.abs(change).toFixed(1)}% from ${cur.toFixed(3)} (Car Scanner is ${change > 0 ? 'over' : 'under'}-reading MPG).`}
-      <br>${samples.length} tank${samples.length>1?'s':''}${samples.length > 1 ? ` · tanks disagree by ${spread.toFixed(1)}%` : ' · add more tanks for a steadier number'}</div></div>
+      <br>${used} tank${used>1?'s':''} used${dropped ? ` · ${dropped} skipped (short or outlier)` : ''}${samples.length > 1 ? ` · spread ${spread.toFixed(1)}%` : ' · add more tanks for a steadier number'}</div></div>
     ${close ? '' : `<button class="btn" id="calibApply" style="margin-bottom:14px">I've entered ${rec.toFixed(3)} in Car Scanner</button>`}
     <table class="mini"><thead><tr><th>Tank</th><th>Pump</th><th>Scanner</th><th>Off by</th></tr></thead><tbody>
     ${samples.slice().reverse().map((x,i) => `<tr><td>${fmtDate(x.date)}</td><td class="num">${x.real.toFixed(1)}</td><td class="num">${x.scanner.toFixed(1)}</td>
@@ -821,8 +911,10 @@ $('importFile').onchange = async ev => {
     } else {
       const [head, ...rows] = parseCSV(text);
       const col = n => head.findIndex(h => h.trim().toLowerCase() === n);
-      const [cd, co, cg, cn, cm] = ['date','odometer','gallons','notes','mode'].map(col);
-      incoming = rows.map(r => ({ date: r[cd], odo: parseFloat(r[co]), gallons: parseFloat(r[cg]) || 0, notes: cn >= 0 ? r[cn] : '', ...(cm >= 0 && MODES[r[cm]] ? { mode: r[cm] } : {}) }));
+      const [cd, co, cg, cn, cm, cs, cp, cf] = ['date','odometer','gallons','notes','mode','carscannermpg','price','partial'].map(col);
+      incoming = rows.map(r => ({ date: r[cd], odo: parseFloat(r[co]), gallons: parseFloat(r[cg]) || 0, notes: cn >= 0 ? r[cn] : '',
+        ...(cm >= 0 && MODES[r[cm]] ? { mode: r[cm] } : {}), ...(parseFloat(r[cs]) > 0 ? { obdMpg: parseFloat(r[cs]) } : {}),
+        ...(parseFloat(r[cp]) > 0 ? { price: parseFloat(r[cp]) } : {}), ...(cf >= 0 && r[cf] === 'yes' ? { partial: true } : {}) }));
     }
   }catch(e){ return toast('Could not read that file'); }
   const have = new Set(entries.map(e => e.odo));
@@ -838,8 +930,8 @@ $('exportBtn').onclick = () => {
   if(!entries.length) return toast('No data to export');
   const mpg = new Map(getTanks().map(t => [t.e.id, t.mpg.toFixed(2)]));
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const csv = 'Date,Odometer,Gallons,MPG,Mode,Notes,CarScannerMPG\n' + entries.map(e =>
-    [e.date || '', e.odo, e.gallons, mpg.get(e.id) || '', e.mode || '', q(e.notes), e.obdMpg ?? ''].join(',')).join('\n');
+  const csv = 'Date,Odometer,Gallons,MPG,Mode,Notes,CarScannerMPG,Price,Partial\n' + entries.map(e =>
+    [e.date || '', e.odo, e.gallons, mpg.get(e.id) || '', e.mode || '', q(e.notes), e.obdMpg ?? '', e.price ?? '', e.partial ? 'yes' : ''].join(',')).join('\n');
   share('mpg_history.csv', csv, 'text/csv');
 };
 
@@ -860,14 +952,14 @@ $('settingsBtn').onclick = () => { renderThemePicker(); $('settingsSheet').showM
 document.querySelectorAll('dialog.sheet').forEach(d => d.addEventListener('click', ev => { if(ev.target === d) d.close(); }));
 
 // Android hardware back closes an open sheet first (Capacitor build only).
-window.Capacitor?.Plugins?.App?.addListener?.('backButton', () => {
+plugin('App')?.addListener('backButton', () => {
   const open = document.querySelector('dialog[open]');
-  if(open) open.close(); else if(tab !== 'add') switchTab('add'); else window.Capacitor.Plugins.App.exitApp();
+  if(open) open.close(); else if(tab !== 'add') switchTab('add'); else plugin('App').exitApp();
 });
 
 render();
 
-if('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor){
+if('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.()){
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
 </script>

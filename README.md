@@ -1,6 +1,11 @@
 # MPG Tracker
 
-Offline phone app for real-world MPG. Log odometer and gallons at each fill-up to get per-tank and lifetime MPG, tagged by how you drove (Eco / Normal / Sport). Includes trend and by-mode charts, Material You themes, and a Car Scanner fuel-correction calculator.
+Offline phone app for real-world MPG. Log odometer and gallons at each fill-up to get per-tank and lifetime MPG, tagged by how you drove (Eco / Normal / Sport). It also has:
+- optional fuel price, for cost per mile and total spent
+- partial-fill support
+- trend and by-mode charts
+- Material You themes; in the Android app they can follow your wallpaper colours on Android 12+
+- a Car Scanner fuel-correction calculator
 
 The whole app is `www/index.html`: plain HTML/CSS/JS with no build step. Data stays on the phone in `localStorage`.
 
@@ -12,7 +17,7 @@ The whole app is `www/index.html`: plain HTML/CSS/JS with no build step. Data st
 2. In Safari, open `https://tdyliu.github.io/mpg-tracker/`, then tap **Share → Add to Home Screen**.
 
 ### Android (APK)
-Prerequisites: Node 18+ and Android Studio (provides the SDK and JDK).
+Prerequisites: Node 18+, the Android SDK (installed by Android Studio), and **JDK 17 or 21**. Android Studio's bundled JDK 25 is too new for Capacitor 6's Gradle, so set `JAVA_HOME` to a 17 or 21 JDK before building.
 
 ```bash
 npm install
@@ -32,11 +37,14 @@ Or run `npx cap open android` and use **Build → Build APK(s)**.
 - v2 reads the same storage key as v1 (`mpg_tracker_entries_v1`) and never rewrites old entries. On first launch it also saves an untouched copy to `mpg_tracker_entries_v1_backup_pre_v2`.
 - **Settings → Back up data** saves a `.json` file. **Import** accepts that file or v1/v2 CSV. Import only adds entries at new odometer readings and never overwrites existing ones.
 
+## Wallpaper colours (Android)
+`plugins/dynamic-color` is a small local Capacitor plugin. It reads Android 12+'s system Material You palette (`system_accent1/2/3`), which Android derives from your wallpaper. The page loads Capacitor's runtime (`www/capacitor.js`, copied from `@capacitor/core`) so it can call that plugin without a build step. Browsers and iOS have no API for wallpaper colours, so there you pick a colour instead.
+
 ## How the numbers work
-- **Tank MPG** = miles since the previous entry ÷ gallons at this fill. The drive-mode tag describes the tank that this fill ends.
+- **Tank MPG** = miles since the previous full fill ÷ gallons added since then. Partial fills count toward the next full fill. The drive-mode tag describes the tank that the full fill ends.
 - **Average** = total miles ÷ total gallons, which weights each tank by its fuel. The by-mode bars use the same method per mode.
-- **Car Scanner correction:** Car Scanner's correction multiplies the fuel it *estimates*. For each tank where you logged its trip MPG:
-  `raw fuel = miles ÷ (scanner MPG × correction in use)`, and the recommended correction is `pump gallons ÷ raw fuel`, pooled over all tanks.
+- **Car Scanner correction:** 1.000 shows Car Scanner's own estimate. Lower values show higher MPG, and higher values show lower MPG, because the correction multiplies the fuel it *estimates*. For each tank where you logged its trip MPG:
+  `raw fuel = miles ÷ (scanner MPG × correction in use)`, and the recommended correction is `pump gallons ÷ raw fuel`, pooled over tanks of 4+ gallons that are within 10% of the median.
   Each entry stores the correction that was set when it was logged, so earlier samples stay valid after you change the setting.
 
 ## Develop

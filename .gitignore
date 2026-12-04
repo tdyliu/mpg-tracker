@@ -36,6 +36,6 @@ google-services.json
 
 # Node / Capacitor
 node_modules/
-android/
-ios/
+/android/
+/ios/
 *.keystore

@@ -1,0 +1,9 @@
+{
+  "name": "capacitor-dynamic-color",
+  "version": "1.0.0",
+  "description": "Reads Android 12+ Material You (wallpaper) system colours",
+  "private": true,
+  "files": ["android/"],
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^6.0.0" }
+}
