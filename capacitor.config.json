@@ -1,0 +1,6 @@
+{
+  "appId": "com.toby.mpgtracker",
+  "appName": "MPG Tracker",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

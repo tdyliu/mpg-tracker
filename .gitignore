@@ -33,3 +33,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Node / Capacitor
+node_modules/
+android/
+ios/
+*.keystore
