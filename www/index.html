@@ -52,8 +52,8 @@
   .overline{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);}
 
   /* Glance strip on Add page */
-  .glance{display:flex;gap:10px;margin-bottom:14px;}
-  .glance > div{flex:1;background:var(--pc);color:var(--on-pc);border-radius:var(--r-md);padding:12px 14px;}
+  .glance{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+  .glance > div{flex:1 1 28%;min-width:0;background:var(--pc);color:var(--on-pc);border-radius:var(--r-md);padding:12px 14px;}
   .glance .v{font-size:24px;font-weight:700;line-height:1.1;margin-top:2px;}
   .glance .v small{font-size:12px;font-weight:500;opacity:.8;margin-left:3px;}
   .glance .overline{color:inherit;opacity:.75;font-size:11px;}
@@ -78,6 +78,15 @@
   .kv .v{text-align:right;font-weight:600;font-size:15px;}
   .kv .v small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px;}
   .kv-group{margin-top:14px;}
+  .sw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid var(--outline);cursor:pointer;font-size:15px;}
+  .sw-row:first-of-type{border-top:none;}
+  input.switch{-webkit-appearance:none;appearance:none;flex-shrink:0;width:52px;height:32px;border-radius:999px;margin:0;cursor:pointer;
+    background:var(--surface2);border:2px solid var(--outline);position:relative;transition:background .2s,border-color .2s;}
+  input.switch::after{content:'';position:absolute;top:50%;left:6px;width:16px;height:16px;border-radius:50%;background:var(--muted);
+    transform:translateY(-50%);transition:left .2s,width .2s,height .2s,background .2s;}
+  input.switch:checked{background:var(--primary);border-color:var(--primary);}
+  input.switch:checked::after{left:24px;width:22px;height:22px;background:var(--on-primary);}
+  .custom-link{display:block;margin:4px auto 0;border:none;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:10px;cursor:pointer;}
   .car-row{display:flex;align-items:center;gap:10px;padding:6px 0;}
   .car-row .pick{flex:1;display:flex;align-items:center;gap:12px;border:none;background:var(--surface2);border-radius:var(--r-md);padding:14px;text-align:left;cursor:pointer;min-width:0;}
   .car-row .pick.on{background:var(--pc);color:var(--on-pc);}
@@ -297,12 +306,13 @@
       <div class="error" id="error"></div>
       <button class="btn" id="addBtn">Add fill-up</button>
     </div>
+    <button class="custom-link" data-customize="add">Customize this screen</button>
   </section>
 
   <!-- Stats -->
   <section class="page" id="page-stats">
     <div class="tiles" id="tiles"></div>
-    <div class="card">
+    <div class="card" id="chartCard">
       <div class="card-title">
         <h2>Fuel economy</h2>
         <div class="seg small" id="chartKind" style="width:170px"></div>
@@ -313,6 +323,7 @@
       <div class="card-title"><h2>Details</h2></div>
       <div id="details"></div>
     </div>
+    <button class="custom-link" data-customize="stats">Customize stats</button>
   </section>
 
   <!-- History -->
@@ -339,6 +350,8 @@
   </div>
   <div class="section overline">Cars</div>
   <button class="list-btn" id="openCars"><svg><use href="#i-car"/></svg><div><div class="lt">Manage cars</div><div class="ld" id="carsLd"></div></div></button>
+  <div class="section overline">Display</div>
+  <button class="list-btn" data-customize="add"><svg><use href="#i-tune"/></svg><div><div class="lt">Customize stats</div><div class="ld">Choose what shows on the Add and Stats screens</div></div></button>
   <div class="section overline">Tools</div>
   <button class="list-btn" id="openCalib"><svg><use href="#i-tune"/></svg><div><div class="lt">Car Scanner calibration</div><div class="ld">Get a fuel correction factor from your real fill-ups</div></div></button>
   <button class="list-btn" data-action="backup"><svg><use href="#i-down"/></svg><div><div class="lt">Back up data</div><div class="ld">Every car and entry in one .json file</div></div></button>
@@ -365,6 +378,18 @@
   <div class="error" id="editError"></div>
   <button class="btn" id="editSave">Save</button>
   <button class="btn danger" id="editDelete" style="margin-top:6px">Delete entry</button>
+</div></dialog>
+
+<!-- Customize sheet -->
+<dialog class="sheet" id="customSheet"><div class="sheet-handle"></div><div class="sheet-body">
+  <h2>Customize stats</h2>
+  <p class="lead">Switch off anything you don't want to see. Your data isn't affected.</p>
+  <div class="seg" id="customTabs" style="margin-bottom:8px"></div>
+  <div id="customList"></div>
+  <div class="btn-row" style="margin-top:16px">
+    <button class="btn text" id="customReset">Reset</button>
+    <button class="btn tonal" id="customDone">Done</button>
+  </div>
 </div></dialog>
 
 <!-- Cars sheet -->
@@ -428,6 +453,27 @@ const fmtDate = (d, opt={month:'short', day:'numeric'}) => d ? new Date(d+'T00:0
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 
 let entries = loadEntries().sort((a,b)=> a.odo - b.odo);
+
+/* ===================== Which stats are shown (display only; never touches data) ===================== */
+const VIS_KEY = 'mpg_tracker_visible_stats';
+// [key, label, shown by default]. Details rows use their on-screen label as the key ('d:' + label).
+const STAT_GROUPS = {
+  add: [
+    ['Summary strip', [['g-last','Last tank MPG',1], ['g-avg','Average MPG',1], ['g-odo','Odometer',1], ['g-recent','Last 5 tanks MPG',0],
+                       ['g-range','Estimated range',0], ['g-cpm','Cost per mile',0], ['g-since','Days since last fill-up',0]]],
+    ['Form', [['g-preview','Live MPG while typing',1]]],
+  ],
+  stats: [
+    ['Tiles', [['t-last','Last tank',1], ['t-avg','Average',1], ['t-best','Best tank',1], ['t-dist','Distance',1], ['t-cpm','Cost per mile',1], ['t-spent','Fuel spent',1]]],
+    ['Chart', [['chart','Fuel economy chart',1]]],
+    ['Details · Economy', ['Best tank','Worst tank','Median tank','Last 5 tanks','Best month','Worst month','Fuel per 100 mi'].map(l => ['d:'+l, l, 1])],
+    ['Details · Driving', ['Average tank','Estimated range','Miles per month','Days between fill-ups','Last fill-up','Tracking since'].map(l => ['d:'+l, l, 1])],
+    ['Details · Fuel prices', ['Cheapest fill','Priciest fill','Spent in last 30 days','Average per month'].map(l => ['d:'+l, l, 1])],
+  ],
+};
+const STAT_DEFAULTS = Object.fromEntries(Object.values(STAT_GROUPS).flat().flatMap(([, items]) => items).map(([k,, d]) => [k, !!d]));
+let statVis = (() => { try{ return JSON.parse(localStorage.getItem(VIS_KEY)) || {}; }catch(e){ return {}; } })();
+const shown = key => statVis[key] ?? STAT_DEFAULTS[key] ?? true;
 
 function toast(msg, action){
   const t = $('toast');
@@ -638,12 +684,23 @@ function summary(){
 
 function renderGlance(){
   const s = summary();
-  $('glance').innerHTML = s ? `
-    <div><div class="overline">Last tank</div><div class="v num">${s.last.mpg.toFixed(1)}<small>mpg</small></div></div>
-    <div><div class="overline">Average</div><div class="v num">${s.avg.toFixed(1)}<small>mpg</small></div></div>
-    <div><div class="overline">Odometer</div><div class="v num" style="font-size:20px;padding-top:4px">${entries.at(-1).odo.toLocaleString()}</div></div>`
-    : `<div><div class="overline">Starting odometer</div><div class="v num">${entries.at(-1).odo.toLocaleString()}<small>mi</small></div></div>`;
-  $('glance').style.display = '';
+  const g = (key, label, value, unit = '', small = false) => shown(key) && value != null ?
+    `<div><div class="overline">${label}</div><div class="v num"${small ? ' style="font-size:20px;padding-top:4px"' : ''}>${value}${unit ? `<small>${unit}</small>` : ''}</div></div>` : '';
+  let html;
+  if(!s) html = `<div><div class="overline">Starting odometer</div><div class="v num">${entries.at(-1).odo.toLocaleString()}<small>mi</small></div></div>`;
+  else {
+    const full = entries.filter(e => e.gallons > 0 && !e.partial), big = full.length ? Math.max(...full.map(e => e.gallons)) : 0;
+    const since = entries.at(-1).date ? Math.round(daysBetween(entries.at(-1).date, today())) : null;
+    html = g('g-last', 'Last tank', s.last.mpg.toFixed(1), 'mpg')
+      + g('g-avg', 'Average', s.avg.toFixed(1), 'mpg')
+      + g('g-odo', 'Odometer', entries.at(-1).odo.toLocaleString(), '', true)
+      + g('g-recent', 'Last 5 tanks', s.tanks.length > 1 ? pooled(s.tanks.slice(-5)).toFixed(1) : null, 'mpg')
+      + g('g-range', 'Est. range', big ? Math.round(big * s.avg).toLocaleString() : null, 'mi')
+      + g('g-cpm', 'Cost / mile', s.cpm != null ? (s.cpm * 100).toFixed(1) : null, '¢')
+      + g('g-since', 'Since fill-up', since != null && since >= 0 ? since : null, since === 1 ? 'day' : 'days');
+  }
+  $('glance').innerHTML = html;
+  $('glance').style.display = html ? '' : 'none';
 }
 
 let chartKind = 'trend', chartRange = 10;
@@ -654,16 +711,19 @@ function renderStats(){
     $('chartArea').innerHTML = `<div class="empty">Add your next fill-up and your MPG shows up here.</div>`;
     return;
   }
-  $('tiles').innerHTML = `
-    <div class="tile hero"><div class="overline">Last tank</div><div class="v num">${s.last.mpg.toFixed(1)}</div>
-      <div class="s">${s.last.miles.toFixed(0)} mi · ${s.last.gallons.toFixed(2)} gal</div></div>
-    <div class="tile"><div class="overline">Average</div><div class="v num">${s.avg.toFixed(1)}</div><div class="s">${s.tanks.length} tank${s.tanks.length>1?'s':''}</div></div>
-    <div class="tile"><div class="overline">Best tank</div><div class="v num">${s.best.mpg.toFixed(1)}</div><div class="s">${fmtDate(s.best.e.date)}${s.best.mode!=='none'?' · '+MODES[s.best.mode].label:''}</div></div>
-    <div class="tile"><div class="overline">Distance</div><div class="v num">${Math.round(s.miles).toLocaleString()}</div><div class="s">${s.gal.toFixed(1)} gal burned</div></div>`
-    + (s.spent > 0 ? `
-    <div class="tile"><div class="overline">Cost / mile</div><div class="v num">${s.cpm != null ? money(s.cpm * 100, 1).slice(1) + '¢' : '—'}</div>
-      <div class="s">${s.lastCost ? 'last tank ' + money(s.lastCost.cost) : 'log prices to see this'}</div></div>
-    <div class="tile"><div class="overline">Fuel spent</div><div class="v num">${money(s.spent, 0)}</div><div class="s">avg ${money(s.avgPrice)}/gal</div></div>` : '');
+  const tile = (key, label, v, sub, hero) => shown(key) ? `<div class="tile${hero ? ' hero' : ''}"><div class="overline">${label}</div><div class="v num">${v}</div><div class="s">${sub}</div></div>` : '';
+  const tiles = [
+    tile('t-last', 'Last tank', s.last.mpg.toFixed(1), `${s.last.miles.toFixed(0)} mi · ${s.last.gallons.toFixed(2)} gal`, true),
+    tile('t-avg', 'Average', s.avg.toFixed(1), `${s.tanks.length} tank${s.tanks.length>1?'s':''}`),
+    tile('t-best', 'Best tank', s.best.mpg.toFixed(1), `${fmtDate(s.best.e.date)}${s.best.mode!=='none'?' · '+MODES[s.best.mode].label:''}`),
+    tile('t-dist', 'Distance', Math.round(s.miles).toLocaleString(), `${s.gal.toFixed(1)} gal burned`),
+    s.spent > 0 && tile('t-cpm', 'Cost / mile', s.cpm != null ? (s.cpm * 100).toFixed(1) + '¢' : '—', s.lastCost ? 'last tank ' + money(s.lastCost.cost) : 'log prices to see this'),
+    s.spent > 0 && tile('t-spent', 'Fuel spent', money(s.spent, 0), `avg ${money(s.avgPrice)}/gal`),
+  ].filter(Boolean);
+  // first visible tile is the highlighted one
+  $('tiles').innerHTML = tiles.map((t, i) => i === 0 ? t.replace('class="tile"', 'class="tile hero"') : t.replace('class="tile hero"', 'class="tile"')).join('');
+  $('tiles').style.display = tiles.length ? '' : 'none';
+  $('chartCard').style.display = shown('chart') ? '' : 'none';
 
   buildChartTabs();
   $('chartArea').innerHTML = chartKind === 'trend' ? trendChart(s) : modeChart(s);
@@ -674,7 +734,7 @@ function renderStats(){
 const daysBetween = (a, b) => (new Date(b+'T00:00') - new Date(a+'T00:00')) / 864e5;
 const pooled = ts => ts.reduce((x,t)=> x + t.miles, 0) / ts.reduce((x,t)=> x + t.gallons, 0);
 function renderDetails(s){
-  const kv = (k, v, sub='') => `<div class="kv"><div class="k">${k}</div><div class="v num">${v}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  const kv = (k, v, sub='') => !shown('d:' + k) ? '' : `<div class="kv"><div class="k">${k}</div><div class="v num">${v}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
   const group = (title, rows) => rows.filter(Boolean).length ? `<div class="kv-group"><div class="overline" style="margin-bottom:4px">${title}</div>${rows.filter(Boolean).join('')}</div>` : '';
   const T = s.tanks, mpgs = T.map(t => t.mpg).sort((a,b) => a - b);
   const median = mpgs.length % 2 ? mpgs[mpgs.length >> 1] : (mpgs[mpgs.length/2 - 1] + mpgs[mpgs.length/2]) / 2;
@@ -732,7 +792,7 @@ function renderDetails(s){
       priced.length && kv('Spent in last 30 days', money(last30)),
       pricedSpan >= 28 && kv('Average per month', money(s.spent / pricedSpan * 30.44)),
     ]);
-  $('detailsCard').style.display = '';
+  $('detailsCard').style.display = $('details').innerHTML ? '' : 'none';
 }
 
 function buildChartTabs(){
@@ -854,7 +914,7 @@ if(localStorage.getItem(PRICE_KEY)) $('price').placeholder = localStorage.getIte
 function updatePreview(){
   const odo = parseFloat($('odo').value), gal = parseFloat($('gallons').value), last = entries.at(-1);
   const el = $('preview');
-  if(!last || isNaN(odo)){ el.innerHTML = ''; return; }
+  if(!last || isNaN(odo) || !shown('g-preview')){ el.innerHTML = ''; return; }
   if(odo <= last.odo){ el.innerHTML = `<span>Last reading: ${last.odo.toLocaleString()} mi</span>`; return; }
   const { start, g } = openTank(), miles = odo - start.odo;
   if(isPartial()){ el.innerHTML = `<span>Partial fill · MPG is worked out at your next full tank</span>`; return; }
@@ -1129,6 +1189,30 @@ $('addCar').onclick = () => {
 const openCars = () => { renderCars(); $('carsSheet').showModal(); };
 $('carChip').onclick = openCars;
 $('openCars').onclick = () => { $('settingsSheet').close(); openCars(); };
+
+/* ===================== Customize stats ===================== */
+let customPage = 'add';
+function renderCustom(){
+  $('customTabs').innerHTML = [['add','Add screen'],['stats','Stats screen']].map(([k,l]) =>
+    `<button data-k="${k}" class="${k === customPage ? 'on' : ''}" style="--m:var(--primary)">${l}</button>`).join('');
+  $('customList').innerHTML = STAT_GROUPS[customPage].map(([title, items]) =>
+    `<div class="section overline" style="margin:18px 0 4px">${title}</div>` + items.map(([key, label]) =>
+      `<label class="sw-row"><span>${label}</span><input type="checkbox" class="switch" data-key="${esc(key)}" ${shown(key) ? 'checked' : ''}></label>`).join('')).join('');
+}
+$('customTabs').onclick = ev => { const b = ev.target.closest('button'); if(b){ customPage = b.dataset.k; renderCustom(); } };
+$('customList').onchange = ev => {
+  const k = ev.target.dataset.key; if(!k) return;
+  if(ev.target.checked === STAT_DEFAULTS[k]) delete statVis[k]; else statVis[k] = ev.target.checked;
+  localStorage.setItem(VIS_KEY, JSON.stringify(statVis)); render();
+};
+$('customReset').onclick = () => { statVis = {}; localStorage.removeItem(VIS_KEY); renderCustom(); render(); toast('Back to default stats'); };
+$('customDone').onclick = () => $('customSheet').close();
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-customize]'); if(!b) return;
+  customPage = b.closest('#settingsSheet') ? (tab === 'stats' ? 'stats' : 'add') : b.dataset.customize;
+  $('settingsSheet').open && $('settingsSheet').close();
+  renderCustom(); $('customSheet').showModal();
+});
 
 /* ===================== Navigation & sheets ===================== */
 function switchTab(name){
