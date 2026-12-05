@@ -1,12 +1,12 @@
 {
   "name": "mpg-tracker",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Glorified spreadsheet for tracking real-world car MPG",
   "scripts": {
     "serve": "npx serve www",
     "sync": "npx cap sync android",
     "open": "npx cap open android",
-    "icons": "node scripts/icons.mjs && npx @capacitor/assets generate --android --assetPath assets"
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",

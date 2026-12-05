@@ -219,10 +219,11 @@
   #toast button{border:none;background:none;color:inherit;font-weight:800;margin-left:14px;padding:4px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;}
 
   .onboard{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;}
-  .onboard .art{width:96px;height:96px;border-radius:28px;overflow:hidden;margin-bottom:20px;box-shadow:0 10px 30px rgb(0 0 0 / .25);}
-  .onboard .art img{width:100%;height:100%;display:block;}
+  .onboard .art{width:96px;height:96px;border-radius:30px;margin-bottom:20px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;}
+  .onboard .art svg{width:72px;height:72px;}
   .topbar .brand{display:flex;align-items:center;gap:12px;min-width:0;}
-  .topbar .logo{width:38px;height:38px;border-radius:12px;flex-shrink:0;}
+  .topbar .logo{width:40px;height:40px;border-radius:13px;flex-shrink:0;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;}
+  .topbar .logo svg{width:30px;height:30px;}
   .onboard h2{font-size:28px;margin:0 0 8px;font-weight:600;}
   .onboard p{color:var(--muted);margin:0 0 24px;line-height:1.5;}
 </style>
@@ -252,12 +253,14 @@
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <!-- App logo: same glyph as the launcher icon; uses currentColor so it follows the theme -->
+  <symbol id="i-logo" viewBox="0 0 1024 1024"><g transform="translate(512 512) scale(1.05) translate(-512 -503)" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M335.2 716.8 A250 250 0 1 1 688.8 716.8" stroke-width="66"/><path d="M512 540 L636 416" stroke-width="58"/><path d="M460 540 a52 52 0 1 0 104 0 a52 52 0 1 0 -104 0 Z" fill="currentColor" stroke="none"/></g></symbol>
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
 </svg>
 
 <div id="app">
   <div class="topbar">
-    <div class="brand"><img class="logo" src="./icon-192.png" alt=""><div>
+    <div class="brand"><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg></span><div>
       <h1 id="pageTitle">New fill-up</h1>
       <div class="sub" id="pageSub">Track real-world fuel economy</div>
     </div></div>
@@ -269,7 +272,7 @@
 
   <!-- First run: starting odometer -->
   <div class="onboard" id="onboard" style="display:none">
-    <div class="art"><img src="./icon-512.png" alt=""></div>
+    <div class="art"><svg aria-hidden="true"><use href="#i-logo"/></svg></div>
     <div class="overline" id="onboardCar" style="margin-bottom:6px"></div>
     <h2>Set your starting point</h2>
     <p>Log your odometer as it reads right now. No gallons needed &mdash; MPG starts from your next fill-up.</p>

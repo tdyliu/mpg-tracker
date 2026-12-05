@@ -6,7 +6,7 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a3b31",
+  "background_color": "#121416",
   "theme_color": "#121416",
   "orientation": "portrait",
   "icons": [
