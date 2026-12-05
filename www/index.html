@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="MPG Tracker">
 <meta name="theme-color" content="#121416">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
 <title>MPG Tracker</title>
 <style>
   /* Tokens are generated from a seed colour in JS (applyTheme). These are fallbacks only. */
@@ -218,8 +219,10 @@
   #toast button{border:none;background:none;color:inherit;font-weight:800;margin-left:14px;padding:4px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;}
 
   .onboard{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;}
-  .onboard .art{width:84px;height:84px;border-radius:28px;background:var(--pc);display:grid;place-items:center;margin-bottom:20px;}
-  .onboard .art svg{width:44px;height:44px;fill:var(--on-pc);}
+  .onboard .art{width:96px;height:96px;border-radius:28px;overflow:hidden;margin-bottom:20px;box-shadow:0 10px 30px rgb(0 0 0 / .25);}
+  .onboard .art img{width:100%;height:100%;display:block;}
+  .topbar .brand{display:flex;align-items:center;gap:12px;min-width:0;}
+  .topbar .logo{width:38px;height:38px;border-radius:12px;flex-shrink:0;}
   .onboard h2{font-size:28px;margin:0 0 8px;font-weight:600;}
   .onboard p{color:var(--muted);margin:0 0 24px;line-height:1.5;}
 </style>
@@ -254,10 +257,10 @@
 
 <div id="app">
   <div class="topbar">
-    <div>
+    <div class="brand"><img class="logo" src="./icon-192.png" alt=""><div>
       <h1 id="pageTitle">New fill-up</h1>
       <div class="sub" id="pageSub">Track real-world fuel economy</div>
-    </div>
+    </div></div>
     <div class="top-actions">
       <button class="car-chip" id="carChip" style="display:none" aria-label="Switch car"><svg><use href="#i-car"/></svg><span id="carName"></span></button>
       <button class="icon-btn" id="settingsBtn" aria-label="Themes and settings"><svg><use href="#i-palette"/></svg></button>
@@ -266,7 +269,7 @@
 
   <!-- First run: starting odometer -->
   <div class="onboard" id="onboard" style="display:none">
-    <div class="art"><svg><use href="#i-flag"/></svg></div>
+    <div class="art"><img src="./icon-512.png" alt=""></div>
     <div class="overline" id="onboardCar" style="margin-bottom:6px"></div>
     <h2>Set your starting point</h2>
     <p>Log your odometer as it reads right now. No gallons needed &mdash; MPG starts from your next fill-up.</p>

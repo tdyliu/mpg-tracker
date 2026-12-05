@@ -1,7 +1,7 @@
 // v2: network-first for the app shell so updates arrive; cache is only the offline fallback.
 // Data lives in localStorage, which service workers never touch.
-const CACHE = 'mpg-tracker-v2';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'mpg-tracker-v3';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './capacitor.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

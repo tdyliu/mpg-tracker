@@ -41,6 +41,9 @@ Or run `npx cap open android` and use **Build → Build APK(s)**.
 - v2 reads the same storage key as v1 (`mpg_tracker_entries_v1`) and never rewrites old entries. On first launch it also saves an untouched copy to `mpg_tracker_entries_v1_backup_pre_v2`.
 - **Settings → Back up data** saves a `.json` file. **Import** accepts that file or v1/v2 CSV. Import only adds entries at new odometer readings and never overwrites existing ones.
 
+## App icon
+The icon is defined by the SVG files in `assets/`. `npm run icons` renders the web icons into `www/` and regenerates the Android launcher icons and splash screen. Run it again after a fresh `npx cap add android`.
+
 ## Wallpaper colours (Android)
 `plugins/dynamic-color` is a small local Capacitor plugin. It reads Android 12+'s system Material You palette (`system_accent1/2/3`), which Android derives from your wallpaper. The page loads Capacitor's runtime (`www/capacitor.js`, copied from `@capacitor/core`) so it can call that plugin without a build step. Browsers and iOS have no API for wallpaper colours, so there you pick a colour instead.
 
