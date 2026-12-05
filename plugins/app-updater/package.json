@@ -1,0 +1,9 @@
+{
+  "name": "capacitor-app-updater",
+  "version": "1.0.0",
+  "description": "Downloads this app's APK from its GitHub releases and opens the Android installer",
+  "private": true,
+  "files": ["android/"],
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^6.0.0" }
+}

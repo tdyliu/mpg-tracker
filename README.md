@@ -20,6 +20,18 @@ Every push to `main` redeploys the site.
 ### Android
 **[Download the APK](https://github.com/tdyliu/mpg-tracker/releases/latest/download/mpg-tracker.apk)** from the [latest release](https://github.com/tdyliu/mpg-tracker/releases/latest). Open it on your phone and allow "install unknown apps" if Android asks. To update, install the new APK over the old one. **Don't uninstall first**: uninstalling deletes your entries.
 
+### Updates
+- **In the app (Android, from 2.5.0):** when a newer release is out, an **Update available** card appears on the Add screen. You can also use Settings → **Check for updates**. Tap **Update**: the app downloads the APK and opens Android's installer, and you confirm there. The first time, Android asks you to allow installs from MPG Tracker.
+- **Hands-free with [Obtainium](https://github.com/ImranR98/Obtainium) + [Shizuku](https://shizuku.rikka.app/):**
+  1. Install Shizuku and start it. Without root, start it through *Wireless debugging*, and do this again after each reboot.
+  2. Install Obtainium and add the app source `https://github.com/tdyliu/mpg-tracker`.
+  3. In Obtainium's settings, choose **Shizuku** as the installer.
+
+  Obtainium then checks the releases in the background and installs updates without asking. If Shizuku isn't running, it falls back to the normal install prompt.
+- **iPhone / web:** updates automatically the next time you open it online.
+
+Every release must have a higher `version` in `package.json`. `npm run apk` stamps that version into the APK, so Android and Obtainium can tell the releases apart.
+
 ### Building the APK yourself
 Prerequisites: Node 18+, the Android SDK (installed by Android Studio), and **JDK 17 or 21**. Android Studio's bundled JDK 25 is too new for Capacitor 6's Gradle, so set `JAVA_HOME` to a 17 or 21 JDK before building.
 

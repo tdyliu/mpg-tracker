@@ -87,6 +87,14 @@
     transform:translateY(-50%);transition:left .2s,width .2s,height .2s,background .2s;}
   input.switch:checked{background:var(--primary);border-color:var(--primary);}
   input.switch:checked::after{left:24px;width:22px;height:22px;background:var(--on-primary);}
+  .update-card{background:var(--pc);color:var(--on-pc);border-radius:var(--r-lg);padding:18px 20px;margin-bottom:14px;}
+  .update-card h3{margin:0;font-size:17px;}
+  .update-card p{margin:4px 0 0;font-size:13px;opacity:.8;}
+  .update-card details{margin-top:10px;font-size:13px;}
+  .update-card summary{cursor:pointer;font-weight:600;}
+  .update-card .notes{white-space:pre-wrap;opacity:.85;margin-top:6px;max-height:180px;overflow:auto;}
+  .update-card .btn-row .btn{min-height:46px;padding:12px;}
+  .update-card .btn.text{color:var(--on-pc);}
   .custom-link{display:block;margin:4px auto 0;border:none;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:10px;cursor:pointer;}
   .car-row{display:flex;align-items:center;gap:10px;padding:6px 0;}
   .car-row .pick{flex:1;display:flex;align-items:center;gap:12px;border:none;background:var(--surface2);border-radius:var(--r-md);padding:14px;text-align:left;cursor:pointer;min-width:0;}
@@ -286,6 +294,7 @@
 
   <!-- Add (launch screen) -->
   <section class="page" id="page-add">
+    <div class="update-card" id="updateCard" style="display:none"></div>
     <div class="glance" id="glance"></div>
     <div class="card">
       <div class="field"><label for="odo">Odometer (mi)</label>
@@ -358,6 +367,8 @@
   <button class="list-btn" id="openCars"><svg><use href="#i-car"/></svg><div><div class="lt">Manage cars</div><div class="ld" id="carsLd"></div></div></button>
   <div class="section overline">Display</div>
   <button class="list-btn" data-customize="add"><svg><use href="#i-tune"/></svg><div><div class="lt">Customize stats</div><div class="ld">Choose what shows on the Add and Stats screens</div></div></button>
+  <div class="section overline">App</div>
+  <button class="list-btn" id="checkUpdates"><svg><use href="#i-down"/></svg><div><div class="lt">Check for updates</div><div class="ld" id="versionLd"></div></div></button>
   <div class="section overline">Tools</div>
   <button class="list-btn" id="openCalib"><svg><use href="#i-tune"/></svg><div><div class="lt">Car Scanner calibration</div><div class="ld">Get a fuel correction factor from your real fill-ups</div></div></button>
   <button class="list-btn" data-action="backup"><svg><use href="#i-down"/></svg><div><div class="lt">Back up data</div><div class="ld">Every car and entry in one .json file</div></div></button>
@@ -625,7 +636,7 @@ $('seeds').oninput = ev => { if(ev.target.id !== 'seedPick') return;
 $('seeds').onchange = ev => { if(ev.target.id === 'seedPick') renderThemePicker(); };
 applyTheme();
 loadNativeColors();
-plugin('App')?.addListener('resume', loadNativeColors);   // wallpaper or dark mode may have changed while away
+plugin('App')?.addListener('resume', () => { loadNativeColors(); checkForUpdate(false); });   // wallpaper, dark mode or a release may have changed while away
 
 /* ===================== Derived data ===================== */
 // A "tank" runs from one full fill (or the starting odometer) to the next full fill; its MPG belongs to the
@@ -1230,6 +1241,10 @@ function switchTab(name){
 $('nav').onclick = ev => { const b = ev.target.closest('button'); if(b) switchTab(b.dataset.tab); };
 $('settingsBtn').onclick = () => {
   renderThemePicker();
+  const info = updInfo();
+  $('versionLd').textContent = plugin('App')
+    ? `Version ${appVersion || '…'}${info ? ' · checked ' + new Date(info.at).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''}`
+    : 'Web version · updates itself automatically';
   $('carsLd').textContent = cars.length > 1 ? `${cars.length} cars · showing ${currentCar().name}` : `Add another car to track it separately`;
   $('settingsSheet').showModal();
 };
@@ -1241,7 +1256,69 @@ plugin('App')?.addListener('backButton', () => {
   if(open) open.close(); else if(tab !== 'add') switchTab('add'); else plugin('App').exitApp();
 });
 
+/* ===================== Updates (Android app only; the web version updates itself) ===================== */
+const REPO = 'tdyliu/mpg-tracker', UPD_KEY = 'mpg_tracker_update_info', SKIP_KEY = 'mpg_tracker_skip_version';
+let appVersion = null;
+const verParts = v => String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n) || 0);
+const isNewer = (a, b) => { const x = verParts(a), y = verParts(b); for(let i = 0; i < 3; i++) if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const updInfo = () => { try{ return JSON.parse(localStorage.getItem(UPD_KEY)); }catch(e){ return null; } };
+
+async function checkForUpdate(manual){
+  const App = plugin('App');
+  if(!App){ if(manual) toast('The web version updates itself whenever you open it online'); return; }
+  try{ appVersion ??= (await App.getInfo()).version; }catch(e){ return; }
+  const cached = updInfo();
+  if(manual || !cached || Date.now() - cached.at > 6 * 3600e3){        // GitHub allows 60 unauthenticated checks/hour
+    try{
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+      if(!r.ok) throw new Error(r.status);
+      const rel = await r.json(), apk = rel.assets?.find(a => a.name.endsWith('.apk'));
+      localStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), tag: rel.tag_name, url: apk?.browser_download_url, notes: rel.body || '' }));
+    }catch(e){ if(manual) return toast("Couldn't reach GitHub — check your connection"); }
+  }
+  const info = updInfo();
+  const available = info?.url && isNewer(info.tag, appVersion);
+  if(manual){
+    if(available) localStorage.removeItem(SKIP_KEY);
+    else toast(`You're on the latest version (${appVersion})`);
+  }
+  renderUpdate();
+}
+
+function renderUpdate(){
+  const info = updInfo(), card = $('updateCard');
+  const show = appVersion && info?.url && isNewer(info.tag, appVersion) && localStorage.getItem(SKIP_KEY) !== info.tag;
+  card.style.display = show ? '' : 'none';
+  if(!show) return;
+  const v = info.tag.replace(/^v/, '');
+  card.innerHTML = `<h3>Update available · ${esc(v)}</h3><p>You have ${esc(appVersion)}. Your entries are kept when you update.</p>
+    ${info.notes ? `<details><summary>What's new</summary><div class="notes">${esc(info.notes.replace(/\*\*/g, ''))}</div></details>` : ''}
+    <div class="btn-row"><button class="btn text" id="updLater">Skip</button><button class="btn" id="updGo">Update</button></div>`;
+  $('updLater').onclick = () => { localStorage.setItem(SKIP_KEY, info.tag); renderUpdate(); toast('Skipped — find it later in Settings → Check for updates'); };
+  $('updGo').onclick = () => installUpdate(info.url);
+}
+
+async function installUpdate(url){
+  const U = plugin('AppUpdater'), btn = $('updGo');
+  if(!U) return;
+  btn.disabled = true; btn.textContent = 'Downloading…';
+  const sub = await U.addListener('progress', e => { btn.textContent = `Downloading ${e.percent}%`; });
+  try{
+    await U.downloadAndInstall({ url });
+    btn.textContent = 'Opening installer…';
+  }catch(e){
+    if(e.code === 'NEEDS_PERMISSION'){
+      toast('Allow installs from MPG Tracker, then tap Update again');
+      U.openInstallSettings();
+    } else toast(e.message || 'Update failed');
+    btn.textContent = 'Update';
+  }finally{ btn.disabled = false; sub.remove(); }
+}
+
+$('checkUpdates').onclick = () => { $('settingsSheet').close(); switchTab('add'); checkForUpdate(true); };
+
 render();
+checkForUpdate(false);
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.()){
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));

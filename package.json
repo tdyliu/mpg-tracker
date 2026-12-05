@@ -1,18 +1,20 @@
 {
   "name": "mpg-tracker",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Glorified spreadsheet for tracking real-world car MPG",
   "scripts": {
     "serve": "npx serve www",
     "sync": "npx cap sync android",
     "open": "npx cap open android",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "apk": "node scripts/version.mjs && npx cap sync android && cd android && gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.1",
     "@capacitor/core": "^6.1.2",
     "@capacitor/status-bar": "^6.0.1",
+    "capacitor-app-updater": "file:plugins/app-updater",
     "capacitor-dynamic-color": "file:plugins/dynamic-color"
   },
   "devDependencies": {
